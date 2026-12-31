@@ -1,0 +1,186 @@
+import {readFile,writeFile,rm,cp,copyFile} from 'node:fs/promises';
+const symbols = await readFile('symbols.svg','utf8');
+const data = JSON.parse(await readFile('public/programs.json','utf8'));
+const streaming = !!data.streamUrl;
+
+const icon = key => `<svg class="icon" aria-hidden="true"><use href="#${key}"/></svg>`;
+const sections = {'/':'Home','/tv-guide':'TV Guide','/weather':'Weather','/community':'Community','/about':'About 29'};
+const link = (url,label) => `<a class="text-link" href="${url}">${label}${icon(url.startsWith('/')?'arrow':'open')}</a>`;
+const banner = (title,text) => `<div class="inner-hero"><div class="wrap"><span class="eyebrow">New Bern 29 TV</span><h1>${title}</h1><p>${text}</p></div></div>`;
+const lineup = `<div class="lineup" aria-live="polite"></div>`;
+
+const menu = [
+  ['list','TV Guide','On Channel 29','/tv-guide'],
+  ['weather-symbol','Weather & Radar','Local forecast','/weather'],
+  ['calendar','Event Calendar','Around town','/community'],
+  ['newspaper','Local Updates','City & county','/local']
+];
+const home = `<section class="hero">
+  <div class="wrap slide-inner">
+    <div class="slide-content">
+      <span class="eyebrow">${icon('broadcast')}${streaming?'Watch online':'Coming Soon'}</span>
+      <h1>New Bern 29 TV</h1>
+      <p>Local news, weather, and community coverage for New Bern and Eastern North Carolina.</p>
+      <div class="hero-actions">
+        <a class="button red" href="/watch">${icon(streaming?'play':'tv')}${streaming?'Watch Now':'How to Watch'}</a>
+        <a class="button ghost" href="/about">About 29 ${icon('arrow')}</a>
+      </div>
+      ${lineup}
+    </div>
+  </div>
+</section>
+<nav class="shortcuts" aria-label="Station shortcuts"><div class="wrap">
+  ${menu.map(([image,title,caption,href])=>`<a href="${href}"><i>${icon(image)}</i><span><small>${caption}</small><strong>${title}</strong></span>${icon('chev')}</a>`).join('')}
+</div></nav>`;
+
+const eventsURL = 'https://visitnewbern.com/event-calendar/';
+const cityURL = 'https://www.newbernnc.gov/newslist.php';
+const countyURL = 'https://www.cravencountync.gov/CivicAlerts.aspx';
+const radar = 'https://radar.weather.gov/station/KMHX/standard';
+const weather = `<section id="weather">
+  <div class="wrap section">
+    <div class="title-row">
+      <h2>New Bern Weather</h2>${link(radar,'Regional radar')}
+    </div>
+    <div class="weather-panel">
+      <div id="observation"><p>Checking current conditions…</p></div>
+      <div id="forecast"></div>
+    </div>
+    <div class="attribution">
+      <span id="as-of">New Bern, North Carolina</span>
+      <a href="https://forecast.weather.gov/MapClick.php?lat=35.1085&amp;lon=-77.0441">National Weather Service ${icon('open')}</a>
+    </div>
+  </div>
+</section>`;
+
+const bulletin = (id,title,href,label) => `<section>
+  <div class="title-row"><h2>${title}</h2>${link(href,label)}</div>
+  <div class="updates" id="${id}" aria-live="polite"><p class="pending">Checking announcements…</p></div>
+</section>`;
+const eventsList = '<div class="updates" id="events" aria-live="polite"><p class="pending">Loading events…</p></div>';
+const frontNews = `<div class="wrap section columns">
+  ${bulletin('headlines','Local Updates','/local','View all')}
+  <section><div class="title-row"><h2>Around Town</h2>${link('/community','Full calendar')}</div>${eventsList}
+    <div class="source">Events from <a href="${eventsURL}">Visit New Bern</a></div>
+  </section>
+</div>`;
+
+const pages = {
+  '/':['New Bern 29 TV | Eastern North Carolina','Local television for New Bern, NC. Check the TV guide, local weather, civic announcements and community calendar.',home+frontNews+weather],
+  '/tv-guide':['TV Guide','Check Channel 29 listings for the next seven days.',
+    banner('TV Guide','Channel 29.1 · All times Eastern')+
+    `<section class="wrap section"><div id="guide"></div><noscript>Enable JavaScript to see the seven-day schedule.</noscript></section>`],
+  '/weather':['Local Weather','Current New Bern weather, five-day forecast and regional radar.',
+    banner('Local Weather','Current conditions and the five-day forecast for New Bern, North Carolina.')+weather+
+    `<section class="wrap section info"><div class="title-row"><h2>Weather resources</h2></div>
+      <div class="resources">${link(radar,'Newport / Morehead City radar')}${link('https://www.weather.gov/mhx/','Eastern NC weather alerts')}${link('https://www.cravencountync.gov/AlertCenter.aspx','Craven County alerts')}</div>
+      <p>Observations come from Coastal Carolina Regional Airport (KEWN). The forecast covers downtown New Bern. For current warnings, check the National Weather Service.</p>
+    </section>`],
+  '/local':['Local Updates','Announcements and public notices from the City of New Bern and Craven County.',
+    banner('Local Updates','Announcements from the City of New Bern and Craven County. Select a headline to read the full notice at its source.')+
+    `<div class="wrap section columns">${bulletin('city','City of New Bern',cityURL,'City news')}${bulletin('county','Craven County',countyURL,'County news')}</div>`],
+  '/community':['Community Calendar','Upcoming New Bern events and activities. Search by event and venue.',
+    banner('Community Calendar','Find events around New Bern. All times Eastern.')+
+    `<section class="wrap section calendar">
+      <div class="filters">
+        <label>Find an event<input type="search" id="search" placeholder="Event or venue"></label>
+        <label>Dates<select id="period"><option value="all">All upcoming</option><option value="1">Today</option><option value="7">Next 7 days</option><option value="30">Next 30 days</option></select></label>
+        <button id="clear">Clear filters</button>
+      </div>
+      <div class="title-row"><h2>Upcoming Events</h2>${link(eventsURL,'Visit New Bern')}</div>
+      ${eventsList}<button id="more" hidden class="button dark">More events</button>
+      <p class="source">Listings from <a href="${eventsURL}">Visit New Bern</a>. Check with the organizer for changes before heading out.</p>
+    </section>`],
+  '/watch':['Watch New Bern 29','Watch New Bern 29 online or learn how to tune in with an antenna.',
+    banner('Watch New Bern 29',streaming?'Stream New Bern 29 online.':'Our station is preparing to launch in Eastern North Carolina.')+
+    `<div class="wrap section watch-layout">
+      <div>
+        <div id="player">
+          <div class="station-screen">
+            <img src="/assets/brand-light.svg" width="240" height="82" alt="New Bern 29">
+            <strong>${streaming?'Loading player…':'Coming soon'}</strong>
+          </div>
+        </div>
+        ${lineup}
+      </div>
+      <div class="info">
+        <div class="title-row"><h2>How to Watch</h2></div>
+        <h3>Over the air</h3>
+        <p>We plan to broadcast on channel 29.1 in the New Bern area. We’ll post the launch date and coverage details here once confirmed.</p>
+        <h3>Online</h3>
+        <p>${streaming?'Press play to start the stream. Use the player controls for volume and full screen.':'Our live stream hasn’t started yet. Bookmark this page to watch when it launches.'}</p>
+        <a class="button dark" href="/tv-guide">${icon('list')}TV Guide</a>
+      </div>
+    </div>`],
+  '/about':['About New Bern 29','Local television for New Bern and Eastern North Carolina.',
+    banner('About New Bern 29','Local television for New Bern and Eastern North Carolina.')+
+    `<section class="wrap section info about">
+      <div class="title-row"><h2>Our station</h2></div>
+      <p>New Bern 29 TV is a local television station in development for New Bern and the communities along the Neuse and Trent rivers. Our plans include local news, weather reports, and coverage of community events.</p>
+      <p>While we prepare to broadcast, you can follow <a href="/local">city and county updates</a>, see the <a href="/weather">New Bern forecast</a>, and find events on the <a href="/community">community calendar</a>.</p>
+      <p>We’ll announce the over-the-air launch and confirmed channel details on our viewing page.</p>
+      <a class="button dark" href="/watch">${icon('tv')}How to Watch</a>
+      <details><summary>Sources and imagery</summary>
+        <p>City and county headlines link to the original public notices. Event listings come from Visit New Bern. The National Weather Service provides observations and forecasts. The waterfront background is an AI-generated illustration inspired by New Bern.</p>
+      </details>
+    </section>`]
+};
+
+function documentHTML(route,[title,description,body]) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${title}${route === '/' ? '' : ' | New Bern 29 TV'}</title>
+  <meta name="description" content="${description}">
+  <meta property="og:title" content="${title}">
+  <meta property="og:description" content="${description}">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/inter-700.woff" as="font" type="font/woff" crossorigin>
+  ${route === '/' ? '<link rel="preload" href="/assets/harbor.webp" as="image">' : ''}
+  <link rel="stylesheet" href="/style.css">
+  <script src="/main.js" type="module"></script>
+</head>
+<body id="top">
+  ${symbols}
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="mast">
+    <div class="wrap head">
+      <a href="/" class="brand" aria-label="New Bern 29 TV home"><img width="193" height="66" src="/assets/brand.svg" alt="New Bern 29"></a>
+      <nav id="navigation" aria-label="Main">
+        ${Object.entries(sections).map(([url,label])=>`<a href="${url}"${route === url?' aria-current="page"':''}>${label}</a>`).join('')}
+        <a id="mobile-local" href="/local">Local Updates</a>
+      </nav>
+      <div class="head-actions">
+        <a class="weather-link" href="/weather" aria-label="New Bern weather">
+          <span id="icon-now">${icon('pin')}</span>
+          <span><strong id="temp">New Bern</strong><small id="weather-place">Local weather</small></span>
+        </a>
+        <a class="how button dark" href="/watch">${icon('play')}Watch 29</a>
+        <button type="button" id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Toggle navigation">${icon('bars')}</button>
+      </div>
+    </div>
+  </header>
+  <main id="main">${body}</main>
+  <footer>
+    <div class="wrap">
+      <a href="/"><img width="139" height="48" src="/assets/brand-light.svg" alt="New Bern 29 home"></a>
+      <a href="/watch">How to Watch</a>
+      <a href="/local">Local Updates</a>
+      <a href="/about">About 29</a>
+      <span>© ${new Date().getFullYear()} New Bern 29 TV</span>
+    </div>
+  </footer>
+</body>
+</html>`;
+}
+
+await rm('dist',{recursive:true,force:true});
+await cp('public','dist',{recursive:true});
+await copyFile('node_modules/hls.js/dist/hls.min.mjs','dist/assets/hls.min.mjs');
+await copyFile('node_modules/hls.js/LICENSE','dist/assets/hls-license.txt');
+for (const [route,page] of Object.entries(pages)) {
+  await writeFile('dist'+(route==='/' ? '/index' : route)+'.html',documentHTML(route,page));
+}
