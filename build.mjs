@@ -1,4 +1,5 @@
 import {readFile,writeFile,rm,cp,copyFile} from 'node:fs/promises';
+import {applicationHref,fileNumber,noticePage} from './fcc.mjs';
 const symbols = await readFile('symbols.svg','utf8');
 const data = JSON.parse(await readFile('public/programs.json','utf8'));
 const streaming = !!data.streamUrl;
@@ -97,7 +98,7 @@ const pages = {
       <div>
         <div id="player">
           <div class="station-screen">
-            <img src="/assets/brand-light.svg" width="240" height="82" alt="New Bern 29">
+            <img src="/assets/brand-light.svg?v=tv" width="268" height="83" alt="New Bern 29 TV">
             <strong>${streaming?'Loading player…':'Coming soon'}</strong>
           </div>
         </div>
@@ -112,13 +113,28 @@ const pages = {
         <a class="button dark" href="/tv-guide">${icon('list')}TV Guide</a>
       </div>
     </div>`],
+  '/public-notice':['Station Filing','Read the construction permit application for a proposed low-power TV station in New Bern, North Carolina.',
+    banner('Station Filing','Filed December 30, 2026')+
+    `<section class="wrap section info about filing">
+      <div class="title-row"><h2>TV construction permit</h2></div>
+      <p>Craven County SBA, Inc. applied to the Federal Communications Commission for a permit to build a new low-power television station in New Bern, North Carolina.</p>
+      <dl>
+        <div><dt>FCC file number</dt><dd>${fileNumber}</dd></div>
+        <div><dt>Facility ID</dt><dd>800943</dd></div>
+      </dl>
+      <a class="button dark" href="${applicationHref}">View application at the FCC ${icon('open')}</a>
+      <p>If the application won’t open, search for file number <strong>${fileNumber}</strong> in the <a href="https://enterpriseefiling.fcc.gov/dataentry/public/tv/publicSearchLanding.html">FCC’s Licensing and Management System</a>.</p>
+      <h3>Why channel 11?</h3>
+      <p>The application proposes RF channel 11 for the broadcast signal. We plan to use 29.1 as the channel number viewers would select on their TVs. We’ll confirm tuning details before launch.</p>
+      <p>For formal public notices, see <a href="/fcc-applications">FCC Applications</a>.</p>
+    </section>`],
   '/about':['About New Bern 29','Local television for New Bern and Eastern North Carolina.',
     banner('About New Bern 29','Local television for New Bern and Eastern North Carolina.')+
     `<section class="wrap section info about">
       <div class="title-row"><h2>Our station</h2></div>
       <p>New Bern 29 TV is a local television station in development for New Bern and the communities along the Neuse and Trent rivers. Our plans include local news, weather reports, and coverage of community events.</p>
       <p>While we prepare to broadcast, you can follow <a href="/local">city and county updates</a>, see the <a href="/weather">New Bern forecast</a>, and find events on the <a href="/community">community calendar</a>.</p>
-      <p>We’ll announce the over-the-air launch and confirmed channel details on our viewing page.</p>
+      <p>Read our <a href="/public-notice">construction permit application</a>. We’ll announce the over-the-air launch and confirmed channel details on our viewing page.</p>
       <a class="button dark" href="/watch">${icon('tv')}How to Watch</a>
       <details><summary>Sources and imagery</summary>
         <p>City and county headlines link to the original public notices. Event listings come from Visit New Bern. The National Weather Service provides observations and forecasts. The waterfront background is an AI-generated illustration inspired by New Bern.</p>
@@ -146,9 +162,15 @@ function documentHTML(route,[title,description,body]) {
 <body id="top">
   ${symbols}
   <a class="skip" href="#main">Skip to content</a>
+  <div class="station-links">
+    <nav class="wrap" aria-label="Station filings">
+      <a href="/public-notice"><span>View station filing</span>${icon('arrow')}</a>
+      <a href="/fcc-applications">${icon('newspaper')}FCC Applications</a>
+    </nav>
+  </div>
   <header class="mast">
     <div class="wrap head">
-      <a href="/" class="brand" aria-label="New Bern 29 TV home"><img width="193" height="66" src="/assets/brand.svg" alt="New Bern 29"></a>
+      <a href="/" class="brand" aria-label="New Bern 29 TV home"><img width="214" height="66" src="/assets/brand.svg?v=tv" alt="New Bern 29 TV"></a>
       <nav id="navigation" aria-label="Main">
         ${Object.entries(sections).map(([url,label])=>`<a href="${url}"${route === url?' aria-current="page"':''}>${label}</a>`).join('')}
         <a id="mobile-local" href="/local">Local Updates</a>
@@ -166,10 +188,11 @@ function documentHTML(route,[title,description,body]) {
   <main id="main">${body}</main>
   <footer>
     <div class="wrap">
-      <a href="/"><img width="139" height="48" src="/assets/brand-light.svg" alt="New Bern 29 home"></a>
+      <a href="/"><img width="155" height="48" src="/assets/brand-light.svg?v=tv" alt="New Bern 29 TV home"></a>
       <a href="/watch">How to Watch</a>
       <a href="/local">Local Updates</a>
       <a href="/about">About 29</a>
+      <a href="/fcc-applications">FCC Applications</a>
       <span>© ${new Date().getFullYear()} New Bern 29 TV</span>
     </div>
   </footer>
@@ -184,3 +207,4 @@ await copyFile('node_modules/hls.js/LICENSE','dist/assets/hls-license.txt');
 for (const [route,page] of Object.entries(pages)) {
   await writeFile('dist'+(route==='/' ? '/index' : route)+'.html',documentHTML(route,page));
 }
+await writeFile('dist/fcc-applications.html',noticePage());
