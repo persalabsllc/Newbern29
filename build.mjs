@@ -16,15 +16,80 @@ const menu = [
   ['calendar','Event Calendar','Around town','/community'],
   ['newspaper','Local Updates','City & county','/local']
 ];
-const home = `<section class="hero">
+// Positions in the 1728 × 1128 regional map. Keep the text as vectors
+// so that place names stay sharp when readers open the expanded view.
+const towns = [
+  ['Dover',273,412,'left'], ['Cove City',428,457,'right'],
+  ['Vanceboro',652,268], ['Aurora',1153,268,'left'],
+  ['Bayboro',1181,523], ['Trenton',381,666,'left'],
+  ['Pollocksville',562,762,'right'], ['Havelock',1004,924],
+  ['Oriental',1303,720,'right'], ['Maysville',548,926,'left']
+];
+
+const placeLabel = ([name,x,y,side]) => {
+  const anchor = side === 'left' ? 'end' : side === 'right' ? 'start' : 'middle';
+  const dx = side === 'left' ? -21 : side === 'right' ? 21 : 0;
+  return `<g transform="translate(${x} ${y})">
+    <circle r="10"/><text x="${dx}" y="${side ? 13 : -34}" text-anchor="${anchor}">${name}</text>
+  </g>`;
+};
+const signalMap = `<div class="signal-art">
+  <img src="/assets/signal-area.webp" width="1728" height="1128" loading="lazy" alt="Estimated over-the-air coverage centered on Bridgeton, including New Bern, Vanceboro and Bayboro. Cove City and Havelock are near the edge.">
+  <svg viewBox="0 0 1728 1128" class="places" aria-hidden="true">
+    ${towns.map(placeLabel).join('')}
+    <g transform="translate(811 591)" class="capital">
+      <path d="M-163 -113H163V-38H13L0 -23 -13 -38H-163Z"/>
+      <text text-anchor="middle" y="-59">NEW BERN</text>
+      <circle r="15"/>
+    </g>
+    <g class="scale" transform="translate(83 1027)">
+      <path d="M0 -12V0H241.4V-12"/><text x="120" y="-18" text-anchor="middle">10 mi</text>
+    </g>
+  </svg>
+</div>`;
+const mapKey = '<span class="map-key">Estimated signal area</span>';
+const coverage = onWatch => `<section id="coverage" aria-labelledby="coverage-heading">
+  <div class="wrap coverage-grid">
+    <div class="coverage-copy">
+      <span class="eyebrow">${icon('broadcast')}Over the air</span>
+      <h2 id="coverage-heading">Planned coverage<span>.</span></h2>
+      <p>We expect the TV signal to reach about 18 to 19 miles from our proposed transmitter in Bridgeton.</p>
+      <p class="caveat">The bright outline shows our estimate. Reception will depend on terrain, nearby buildings and your antenna.</p>
+      ${link(onWatch?'/public-notice':'/watch',onWatch?'Station Filing':'How to watch')}
+    </div>
+    <div class="regional">
+      ${signalMap}
+      <div class="map-caption">${mapKey}
+        <button type="button" hidden aria-haspopup="dialog" id="expand-map">${icon('expand')}Enlarge map</button>
+      </div>
+    </div>
+  </div>
+  <dialog id="map-detail" aria-labelledby="map-title">
+    <div class="dialog-head"><strong id="map-title">Planned coverage</strong>
+      <button aria-label="Close coverage map" type="button" autofocus>${icon('exit')}</button>
+    </div>
+    <div class="map-viewport" tabindex="0">${signalMap}</div>
+    <div class="map-caption">${mapKey}<span class="pan-hint">Scroll to explore</span></div>
+  </dialog>
+</section>`;
+
+const home = `<section class="hero" aria-label="New Bern 29 TV">
+  <div class="stage" aria-hidden="true">
+    <div class="atlas">
+      <span class="beacon"><b>New Bern</b></span>
+      <span class="pulse"></span>
+    </div>
+    <i class="glint"></i>
+    <i class="ribbon"></i>
+  </div>
   <div class="wrap slide-inner">
     <div class="slide-content">
-      <span class="eyebrow">${icon('broadcast')}${streaming?'Watch online':'Coming Soon'}</span>
-      <h1>New Bern 29 TV</h1>
-      <p>Local news, weather, and community coverage for New Bern and Eastern North Carolina.</p>
+      <span class="eyebrow">${icon('broadcast')}${streaming?'Watch online':'Coming soon'}</span>
+      <h1 aria-label="Two rivers. One hometown."><span>Two rivers<b>.</b></span> <span>One hometown<b>.</b></span></h1>
+      <p>Local news, weather and community stories from New Bern and eastern North Carolina.</p>
       <div class="hero-actions">
         <a class="button red" href="/watch">${icon(streaming?'play':'tv')}${streaming?'Watch Now':'How to Watch'}</a>
-        <a class="button ghost" href="/about">About 29 ${icon('arrow')}</a>
+        <a class="button glass" href="#coverage">${icon('coverage-map')}Coverage Map</a>
       </div>
       ${lineup}
     </div>
@@ -67,7 +132,7 @@ const frontNews = `<div class="wrap section columns">
 </div>`;
 
 const pages = {
-  '/':['New Bern 29 TV | Eastern North Carolina','Local television for New Bern, NC. Check the TV guide, local weather, civic announcements and community calendar.',home+frontNews+weather],
+  '/':['New Bern 29 TV | Eastern North Carolina','Local television for New Bern, NC. Check the TV guide, local weather, civic announcements and community calendar.',home+frontNews+weather+coverage(false)],
   '/tv-guide':['TV Guide','Check Channel 29 listings for the next seven days.',
     banner('TV Guide','Channel 29.1 · All times Eastern')+
     `<section class="wrap section"><div id="guide"></div><noscript>Enable JavaScript to see the seven-day schedule.</noscript></section>`],
@@ -98,7 +163,7 @@ const pages = {
       <div>
         <div id="player">
           <div class="station-screen">
-            <img src="/assets/brand-light.svg?v=tv" width="268" height="83" alt="New Bern 29 TV">
+            <img src="/assets/brand-light.svg?v=gloss" width="268" height="83" alt="New Bern 29 TV">
             <strong>${streaming?'Loading player…':'Coming soon'}</strong>
           </div>
         </div>
@@ -107,12 +172,12 @@ const pages = {
       <div class="info">
         <div class="title-row"><h2>How to Watch</h2></div>
         <h3>Over the air</h3>
-        <p>We plan to broadcast on channel 29.1 in the New Bern area. We’ll post the launch date and coverage details here once confirmed.</p>
+        <p>We plan to broadcast on channel 29.1 in the New Bern area. <a href="#coverage">See the proposed coverage map</a>. We’ll confirm the launch date and tuning details here.</p>
         <h3>Online</h3>
         <p>${streaming?'Press play to start the stream. Use the player controls for volume and full screen.':'Our live stream hasn’t started yet. Bookmark this page to watch when it launches.'}</p>
         <a class="button dark" href="/tv-guide">${icon('list')}TV Guide</a>
       </div>
-    </div>`],
+    </div>`+coverage(true)],
   '/public-notice':['Station Filing','Read the construction permit application for a proposed low-power TV station in New Bern, North Carolina.',
     banner('Station Filing','Filed December 30, 2026')+
     `<section class="wrap section info about filing">
@@ -137,7 +202,7 @@ const pages = {
       <p>Read our <a href="/public-notice">construction permit application</a>. We’ll announce the over-the-air launch and confirmed channel details on our viewing page.</p>
       <a class="button dark" href="/watch">${icon('tv')}How to Watch</a>
       <details><summary>Sources and imagery</summary>
-        <p>City and county headlines link to the original public notices. Event listings come from Visit New Bern. The National Weather Service provides observations and forecasts. The waterfront background is an AI-generated illustration inspired by New Bern.</p>
+        <p>City and county headlines link to the original public notices. Event listings come from Visit New Bern. The National Weather Service provides observations and forecasts. The maps use U.S. Census Bureau 2025 TIGER/Line roads, water features and places. The coverage estimate uses the station’s proposed 600-watt facility in Bridgeton. The waterfront illustration on our viewing page was generated with AI.</p>
       </details>
     </section>`]
 };
@@ -153,27 +218,29 @@ function documentHTML(route,[title,description,body]) {
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${description}">
   <meta name="theme-color" content="#ffffff">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon.svg?v=gloss" type="image/svg+xml">
   <link rel="preload" href="/assets/inter-700.woff" as="font" type="font/woff" crossorigin>
-  ${route === '/' ? '<link rel="preload" href="/assets/harbor.webp" as="image">' : ''}
-  <link rel="stylesheet" href="/style.css">
-  <script src="/main.js" type="module"></script>
+  ${route === '/' ? '<link rel="preload" href="/assets/two-rivers.webp" as="image" fetchpriority="high">' : ''}
+  <link rel="stylesheet" href="/style.css?v=gloss">
+  <script src="/main.js?v=gloss" type="module"></script>
 </head>
 <body id="top">
   ${symbols}
   <a class="skip" href="#main">Skip to content</a>
   <div class="station-links">
-    <nav class="wrap" aria-label="Station filings">
+    <nav class="wrap" aria-label="Station information">
+      <span class="dateline">${icon('pin')}New Bern, NC<time id="local-day"></time></span>
       <a href="/public-notice"><span>View station filing</span>${icon('arrow')}</a>
       <a href="/fcc-applications">${icon('newspaper')}FCC Applications</a>
     </nav>
   </div>
   <header class="mast">
     <div class="wrap head">
-      <a href="/" class="brand" aria-label="New Bern 29 TV home"><img width="214" height="66" src="/assets/brand.svg?v=tv" alt="New Bern 29 TV"></a>
+      <a href="/" class="brand" aria-label="New Bern 29 TV home"><img width="214" height="66" src="/assets/brand.svg?v=gloss" alt="New Bern 29 TV"></a>
       <nav id="navigation" aria-label="Main">
         ${Object.entries(sections).map(([url,label])=>`<a href="${url}"${route === url?' aria-current="page"':''}>${label}</a>`).join('')}
         <a id="mobile-local" href="/local">Local Updates</a>
+        <a id="mobile-watch" href="/watch">Watch 29</a>
       </nav>
       <div class="head-actions">
         <a class="weather-link" href="/weather" aria-label="New Bern weather">
@@ -188,8 +255,9 @@ function documentHTML(route,[title,description,body]) {
   <main id="main">${body}</main>
   <footer>
     <div class="wrap">
-      <a href="/"><img width="155" height="48" src="/assets/brand-light.svg?v=tv" alt="New Bern 29 TV home"></a>
+      <a href="/"><img width="155" height="48" src="/assets/brand-light.svg?v=gloss" alt="New Bern 29 TV home"></a>
       <a href="/watch">How to Watch</a>
+      <a href="/#coverage">Coverage Map</a>
       <a href="/local">Local Updates</a>
       <a href="/about">About 29</a>
       <a href="/fcc-applications">FCC Applications</a>

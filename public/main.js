@@ -1,3 +1,4 @@
+import { enableMap } from './coverage.js';
 import { refreshWeather } from './weather.js';
 
 const one = selector => document.querySelector(selector);
@@ -193,3 +194,14 @@ if (one('#events')) calendar();
 refreshWeather();
 setInterval(()=>{if (!document.hidden) refreshWeather();},600000);
 document.addEventListener('visibilitychange',()=>{if (!document.hidden) refreshWeather();});
+
+enableMap();
+const localDay = one('#local-day');
+function showDate() {
+  localDay.dateTime = isoDay.format();
+  localDay.textContent = dateFormat({weekday:'long', month:'long', day:'numeric', year:'numeric'}).format();
+}
+if (localDay) {
+  showDate();
+  setInterval(showDate, 60000);
+}

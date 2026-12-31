@@ -22,7 +22,13 @@ Edit [public/programs.json](public/programs.json) and deploy to update the sched
 - Calendar entries come from public Visit New Bern event metadata. The site links back to each event and offers iCalendar downloads.
 - New Bern and Craven County public notices link directly to city headlines and the county news feed. Source links remain available if a feed is offline.
 
-The homepage uses one AI-generated waterfront illustration. Inter is bundled under the [SIL Open Font License](public/assets/inter-license.txt). HLS.js is loaded only for streams that need it. Its license is included in the build.
+## Station branding and maps
+
+The header uses `brand.svg` on a light background and the player and footer use `brand-light.svg` on dark backgrounds. The holding screen on the viewing page uses an AI-generated waterfront illustration. [Inter](public/assets/inter-license.txt) and [Montserrat](public/assets/montserrat-license.txt) are bundled under the SIL Open Font License. The build includes the HLS.js license and the player loads HLS.js only for streams that need it.
+
+The two original maps were rendered using the U.S. Census Bureau’s 2025 TIGER/Line water, road and place data. The homepage artwork in `two-rivers.webp` shows downtown New Bern in perspective. Its rings are decorative.
+
+The north-up map in `signal-area.webp` shows the modeled 48 dBµV/m F(50,90) contour for the proposed 600 W RF 11 facility, using the “Bridgeton • 600 W” polygon from the station’s channel study. It estimates reception and is shared by the homepage and the viewing page. The 1728 × 1128 image uses a local azimuthal equidistant projection centered on 35.125° N, 77.00138889° W at 15 pixels per kilometer. If the proposal changes, update the contour, distance text and accessible description together. Keep the SVG town labels and scale in `build.mjs` aligned with the image.
 
 ## FCC public notice for application 0000312092
 
