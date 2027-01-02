@@ -48,8 +48,8 @@ const topic=(txt,at,now,official)=>{
  return urgent.test(txt)?'urgent':'today'
 }
 function make(id,label,url,interval,parse){
- return {id,label,url,interval,async run({now=Date.now(),fetcher=fetch}={}){
-   const r=await fetcher(url,{headers:{'User-Agent':'NewBern29-NewsDesk/1.0 (+https://newbern29.com; newsroom@newbern29.com)',Accept:'application/geo+json,application/json,application/rss+xml,text/html,*/*'},cache:'no-store',signal:AbortSignal.timeout(id.startsWith("havelock-")?12000:7000)})
+ async function read(endpoint,now,fetcher,timeout){
+   const r=await fetcher(endpoint,{headers:{'User-Agent':'NewBern29-NewsDesk/1.0 (+https://newbern29.com; newsroom@newbern29.com)',Accept:'application/geo+json,application/json,application/rss+xml,text/html,*/*'},cache:'no-store',signal:AbortSignal.timeout(timeout)})
    check(r.ok,'HTTP '+r.status)
    check(Number(r.headers?.get?.('content-length')||0)<=MAX,'Feed too large')
    let body=''
@@ -72,6 +72,16 @@ function make(id,label,url,interval,parse){
      out.push({id:digest(key),title,body:clean(row.body).slice(0,300),url:row.url||url,at:iso(row.at),priority:row.priority||'today'})
    }
    return out.slice(0,24)
+ }
+ return {id,label,url,interval,async run({now=Date.now(),fetcher=fetch}={}){
+   try{return await read(url,now,fetcher,7000)}
+   catch(error){
+     if(!id.startsWith('havelock-'))throw error
+     // Same city RSS on CivicPlus. Keep the original base for article links.
+     const alternate=new URL(url)
+     alternate.hostname='nc-havelock.civicplus.com'
+     return read(alternate.href,now,fetcher,9000)
+   }
  }}
 }
 function tag(xml,key){return clean(xml.match(new RegExp('<'+key+'(?:\\s[^>]*)?>([\\s\\S]*?)</'+key+'>','i'))?.[1])}

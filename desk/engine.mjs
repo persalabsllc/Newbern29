@@ -37,11 +37,15 @@ export function merge(st,results,now,cfg){
     const f=st.feeds[s.id]={...old,tried:now};
     if(error){
       f.error=short(error,90); f.failures=(old.failures||0)+1;
-      if(f.failures===3&&['roads','nws'].includes(s.id))alerts.push({id:'loss-'+s.id,title:s.label+' unavailable',body:'Three consecutive checks failed. Check the source directly.',priority:'urgent'});
+      const late=s.id==='roads'&&error==='NCDOT update delayed. Posting held.';
+      if(f.failures>=(late?10:3)&&!old.outage&&['roads','nws'].includes(s.id)){
+        f.outage=true;
+        alerts.push({id:'loss-'+s.id,title:s.label+(late?' delayed':' unavailable'),body:late?'Traffic posting held. Check DriveNC for the latest update.':'Three or more consecutive checks failed. Check the source directly.',priority:'urgent'});
+      }
       continue;
     }
-    Object.assign(f,{ok:now,count:items.length,error:null,failures:0,upstreamAt:items.upstreamAt??null});
-    if(old.failures>=3&&['roads','nws'].includes(s.id))alerts.push({id:'up-'+s.id,title:s.label+' restored',body:'Monitoring has resumed.',priority:'urgent'});
+    Object.assign(f,{ok:now,count:items.length,error:null,outage:false,failures:0,upstreamAt:items.upstreamAt??null});
+    if(old.outage&&['roads','nws'].includes(s.id))alerts.push({id:'up-'+s.id,title:s.label+' restored',body:'Monitoring has resumed.',priority:'urgent'});
     const road=s.id==='roads';
     if(road)for(const p of st.posts){
       if(p.status!=='sent'||p.followed||now-p.when>day)continue;
@@ -109,6 +113,7 @@ export async function collect(s,now,fetcher=fetch){
     if(!Array.isArray(items))throw Error('Bad shape');
     return {source:s,items};
   }catch(e){
+    if(s.id==='roads'&&e.message==='NCDOT feed timestamp is stale or invalid')return {source:s,error:'NCDOT update delayed. Posting held.'};
     return {source:s,error: e.message==='Timeout'||e.name==='TimeoutError'?'Timed out':(/\b[45]\d{2}\b/.test(e.message)?'HTTP '+e.message.match(/\b[45]\d{2}\b/)[0]:'Source unavailable or format changed')};
   }finally{clearTimeout(timer)}
 }

@@ -2,14 +2,14 @@ import {traffic, verifyTraffic} from './traffic.mjs';
 import {sources} from './sources.mjs';
 import {merge, canPost, collect, due} from './engine.mjs';
 import {store,update,viewerSource,mac} from './store.mjs';
-import {sendPush,publishPage} from './delivery.mjs';
+import {sendPush,publishPage,verifyPage} from './delivery.mjs';
 
 export const feeds=[{id:'roads',label:'NCDOT · DriveNC',url:'https://drivenc.gov/',interval:1,run:traffic},viewerSource,...sources];
 export const deviceId=s=>mac('device',s.endpoint).slice(0,24);
 export const pushKeys=()=>JSON.parse(process.env.DESK_WEBPUSH);
 export const summary=(st,conf)=>({
   last:st.last||null, pushDevices:conf.devices?.length||0,
-  facebook:conf.facebook?{name:conf.facebook.name,id:conf.facebook.id,enabled:conf.facebook.enabled,since:conf.facebook.since,error:conf.facebook.error}:null,
+  facebook:conf.facebook?{name:conf.facebook.name,id:conf.facebook.id,enabled:conf.facebook.enabled,since:conf.facebook.since,verifiedAt:st.pageCheck?.since===conf.facebook.since?st.pageCheck.ok:null,error:conf.facebook.error}:null,
   feeds:feeds.map(({id,label,url,interval})=>({id,label,url,interval,...st.feeds?.[id]})),
   queue:st.pushes?.length||0,posted:st.posts?.filter(y=>y.status==='sent').length||0,
   lastPush:st.lastPush||null
@@ -72,7 +72,31 @@ async function pushBatch(db,devices,batch,notify){
     return v;
   },db);
 }
-export async function scan({db=store,definitions=feeds,now=Date.now(),notify=sendPush,send=publishPage,verify=verifyTraffic}={}){
+// Verify the Page even on days without a publishable incident. Transient network
+// errors get a later retry. Only explicit access failures or a wrong Page pause it.
+async function checkConnection(db,fb,now,check){
+  let denied=false,ok=false;
+  try{
+    const page=await check(fb.token);
+    ok=page.id===fb.id;
+    denied=!ok;
+  }catch(e){denied=['auth','page'].includes(e.code)}
+  if(denied){
+    const settings=await update('settings',cfg=>{
+      if(cfg.facebook?.enabled&&cfg.facebook.since===fb.since&&cfg.facebook.id===fb.id)
+        Object.assign(cfg.facebook,{enabled:false,error:'Reconnect the station Page.'});
+      return cfg;
+    },db);
+    if(settings.facebook?.since!==fb.since||settings.facebook.enabled)return;
+  }
+  await update('feed',state=>{
+    const last=state.pageCheck;
+    state.pageCheck={since:fb.since,last:now,ok:ok?now:last?.since===fb.since?last.ok:null};
+    if(denied)state.pushes.push({id:'page-access',title:'Facebook posting paused',body:'Verify the station Page and reconnect it under Alerts & Page.',priority:'urgent',tries:0,until:now+900000});
+    return state;
+  },db);
+}
+export async function scan({db=store,definitions=feeds,now=Date.now(),notify=sendPush,send=publishPage,verify=verifyTraffic,checkPage=verifyPage}={}){
   const [snap,cf]=await Promise.all([db.read('feed'),db.read('settings')]);
   const st=snap.val||{},cfg=cf.val||{};
   if(st.last&&now-st.last<38000)return {skipped:true};
@@ -96,6 +120,11 @@ export async function scan({db=store,definitions=feeds,now=Date.now(),notify=sen
   await db.write('feed',st,snap.etag);
   const jobs=pending.map(p=>deliver(db,cfg,p,verify,send));
   if(st.pushes.length&&cfg.devices?.length)jobs.push(pushBatch(db,cfg.devices,st.pushes,notify));
+  const pc=st.pageCheck;
+  if(!pending.length&&cfg.facebook?.enabled&&(db===store||checkPage!==verifyPage)&&
+    (!pc||pc.since!==cfg.facebook.since||now-pc.last>=(pc.ok===pc.last?86400000:3600000))){
+    jobs.push(checkConnection(db,cfg.facebook,now,checkPage));
+  }
   const outcomes=await Promise.allSettled(jobs);
   if(expedited){
     const rest=await otherChecks;

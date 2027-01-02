@@ -72,3 +72,25 @@ test('a slow noncritical source cannot block delivery',async()=>{
    assert.ok(db.data.feed.feeds.other.ok);
  }finally{clearTimeout(timeout)}
 });
+test('daily read-only Page check pauses on wrong Page or revoked access only',async()=>{
+ for(const result of ['healthy','auth','wrong','unavailable']){
+  const db=dbMock();let called=0;const calls=[];
+  const checkPage=async()=>{called++;if(['auth','unavailable'].includes(result))throw Object.assign(Error(),{code:result});return {id:result==='wrong'?'other':'123'}};
+  const job=async time=>scan({db,definitions:[],now:time,checkPage,send:async()=>calls.push('post'),notify:async()=>calls.push('push')});
+  const lost=['wrong','auth'].includes(result);
+  await job(now);assert.equal(db.data.settings.facebook.enabled,!lost);
+  assert.equal(db.data.feed.pushes.length,lost?1:0);
+  assert.equal(db.data.feed.pageCheck.ok,result==='healthy'?now:null);
+  await job(now+60000);assert.equal(called,1);
+  assert.deepEqual(calls,lost?['push']:[]);
+ }
+});
+test('a delayed feed immediately holds publication and does not repeatedly page the editor',()=>{
+ const st={};run(st,[]);const bad={source,error:'NCDOT update delayed. Posting held.'};
+ for(let i=1;i<=12;i++){
+   const z=merge(st,[bad],now+i*60000,cfg);
+   assert.equal(z.alerts.length,i===10?1:0);assert.equal(z.pending.length,0);
+   assert.match(st.feeds.roads.error,/Posting held/);
+ }
+ assert.equal(run(st,[],cfg,now+13*60000).alerts.length,1)
+});

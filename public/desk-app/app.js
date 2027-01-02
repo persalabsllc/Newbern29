@@ -56,6 +56,7 @@ function render(){
    late?'Scan overdue. Check official sources directly.':'',
    broken.length?'Check '+broken.length+' source'+(broken.length===1?'':'s')+' under Sources.':'',
    data.facebook?.error||'',
+   data.facebook?.enabled&&broken.some(x=>x.id==='roads')?'NCDOT data unavailable or delayed. Traffic posts are on hold.':'',
    data.posts.some(p=>['check','failed','held'].includes(p.status)&&Date.now()-p.when<3600000)?'Review the latest Facebook post log.':'',
    data.lastPush?.failed&&Date.now()-data.lastPush.when<900000?'Some phone alerts failed. Run a test on this device.':''
  ].filter(Boolean).join(' ');
@@ -123,7 +124,7 @@ function settings(){
  $('pushInfo').textContent=yes?'Alerts are enabled on this device. Send a test and check your lock screen.':isIOS?'In Safari, tap Share → Add to Home Screen, then open the 29 Desk icon and enable alerts.':!pushCapable()?'Web Push is unavailable here. Open the installed app or use a browser that supports notifications.':Notification.permission==='denied'?'Allow 29 Desk notifications in device settings first.':'Enable alerts, choose Allow, then run a test.';
  $('pushCount').textContent=data.pushDevices+' registered devices · '+data.queue+' queued alerts';
  badge('fbStatus',enabled?'Auto on':fb?'Paused':'Offline',enabled?'ok':'wait');
- $('pageInfo').textContent=fb?fb.name+' · Page ID '+fb.id:'Connect the station Page to begin. Initial setup is easier on a computer.';
+ $('pageInfo').textContent=fb?fb.name+' · Page ID '+fb.id+(fb.enabled&&fb.verifiedAt?' · Verified '+date(fb.verifiedAt)+' ET':''):'Connect the station Page to begin. Initial setup is easier on a computer.';
  show('connected',!!fb);show('setupMeta',!fb);show('affirm',fb&&!enabled);show('enable',fb&&!enabled);show('pause',enabled);$('enable').disabled=!$('confirm').checked;
 }
 async function refresh(){
@@ -133,7 +134,7 @@ async function refresh(){
   const next=await api('read');
   if(!loaded||next.facebook?.id!==data?.facebook?.id||next.facebook?.enabled!==data?.facebook?.enabled)$('confirm').checked=false;
   data=next;show('gate',false);show('office');
-  if(!loaded){loaded=true;go(focusId==='test'?'settings':focusId.startsWith('post-')?'posts':focusId.startsWith('loss-')?'feeds':view);register()}
+  if(!loaded){loaded=true;go(['test','page-access'].includes(focusId)?'settings':focusId.startsWith('post-')?'posts':focusId.startsWith('loss-')?'feeds':view);register()}
   else render()
  }catch(e){
   if(e.locked)return;
@@ -175,7 +176,7 @@ action('pause',async()=>{await api('pause');await refresh();note('Automatic post
 action('disconnect',async()=>{if(confirm('Remove the saved Facebook Page token and stop automatic posting?')){await api('disconnect');await refresh();note('Station Page disconnected.')}});
 navigator.serviceWorker?.addEventListener('message',e=>{
  if(typeof e.data?.id!=='string')return;
- focusId=e.data.id;$('filter').value='all';$('search').value='';go(focusId==='test'?'settings':focusId.startsWith('post-')?'posts':focusId.startsWith('loss-')?'feeds':'wire');refresh();window.scrollTo(0,0)
+ focusId=e.data.id;$('filter').value='all';$('search').value='';go(['test','page-access'].includes(focusId)?'settings':focusId.startsWith('post-')?'posts':focusId.startsWith('loss-')?'feeds':'wire');refresh();window.scrollTo(0,0)
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data)refresh()});
 setInterval(()=>{if(!document.hidden&&data)refresh()},45000);

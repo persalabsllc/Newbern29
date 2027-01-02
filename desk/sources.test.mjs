@@ -6,7 +6,10 @@ const now=Date.parse('2027-01-02T19:00:00Z')
 const date=(mins=0)=>new Date(now+mins*60000).toISOString()
 const lookup=id=>sources.find(s=>s.id===id)
 const load=(id,data,at=now,status=200)=>lookup(id).run({now:at,fetcher:async url=>{
-  assert.equal(url,lookup(id).url)
+  if(url!==lookup(id).url){
+    assert.match(id,/^havelock-/)
+    assert.equal(new URL(url).hostname,'nc-havelock.civicplus.com')
+  }
   return new Response(typeof data==='string'?data:JSON.stringify(data),{status})
 }})
 const channel=(s='')=>'<rss><channel>'+s+'</channel></rss>'
@@ -27,6 +30,34 @@ test('Each source flags unrecognizable HTML, even when HTTP succeeds',async()=>{
  await assert.rejects(load('craven-news',channel('<item>truncated')),/Truncated/)
  assert.deepEqual(await load('havelock-alerts',channel()),[])
  assert.deepEqual(await load('nws',collection([])),[])
+})
+test('Havelock retries failures once on official CivicPlus hosting and preserves www article links',async()=>{
+ const feeds=sources.filter(s=>s.id.startsWith('havelock-'))
+ assert.equal(feeds.length,4)
+ for(const s of feeds){
+   const attempts=[],link='https://www.havelocknc.us/CivicAlerts.aspx?aid=255'
+   const data=channel(item('Water service notice','',link).replace('</item>','<calendarEvent:EventDates>January 3, 2027</calendarEvent:EventDates></item>'))
+   const result=await s.run({now,fetcher:async u=>{
+     attempts.push(u)
+     if(u===s.url){
+       if(s.id==='havelock-news')return new Response('Unavailable',{status:503})
+       if(s.id==='havelock-agendas')return new Response('<html>Error</html>')
+       throw new DOMException('Timed out','TimeoutError')
+     }
+     return new Response(data)
+   }})
+   assert.deepEqual(attempts,[s.url,'https://nc-havelock.civicplus.com'+new URL(s.url).pathname+new URL(s.url).search])
+   assert.equal(result[0].url,link)
+   assert.deepEqual(result,await load(s.id,data))
+ }
+})
+test('Empty primary Havelock channel is valid and a double failure is reported',async()=>{
+ const source=lookup('havelock-alerts')
+ let n=0
+ assert.deepEqual(await source.run({now,fetcher:async()=>{n++;return new Response(channel())}}),[])
+ assert.equal(n,1)
+ await assert.rejects(source.run({now,fetcher:async()=>{n++;return new Response('Error',{status:503})}}),/HTTP 503/)
+ assert.equal(n,3)
 })
 test('NWS accepts only local, active, actual public warnings and watches',async()=>{
  const events=[{status:'Test'},{scope:'Private'},{messageType:'Cancel'},{expires:date(-1)},{ends:date(-2)},{sent:date(20)},{geocode:{UGC:['NCC141']}}]
