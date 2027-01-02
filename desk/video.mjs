@@ -83,11 +83,23 @@ function sentences(value){
    return out;
  }).filter(Boolean)
 }
-function normalize(v){
+const ordinals='first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth twenty-first twenty-second twenty-third twenty-fourth twenty-fifth twenty-sixth twenty-seventh twenty-eighth twenty-ninth thirtieth thirty-first'.split(' ');
+function timeText(original,h,m,period){
+ if(+h===12&&+m===0)return period==='AM'?'midnight':'noon';
+ const minutes=+m===0?'':+m<10?' oh '+Number(m):' '+m;
+ const hour=Number(h)%12;
+ const when=period==='AM'?' in the morning':hour<5?' in the afternoon':hour<9?' in the evening':' at night';
+ return h+minutes+when
+}
+export function normalize(v){
  return v.replace(/New Bern 29(?: TV)?/gi,'New Bern twenty nine TV').replace(/newbern29\.com\/today/gi,'New Bern twenty nine dot com slash today')
   .replace(/\bNCDOT\b/g,'North Carolina D O T').replace(/\bNWS\b/g,'National Weather Service')
   .replace(/(\d)°F?/g,'$1 degrees').replace(/(\d)%/g,'$1 percent').replace(/\bUS[- ](?=\d)/g,'U S ').replace(/\bNC[- ](?=\d)/g,'N C ')
-  .replace(/(\d):00 (AM|PM)\b/gi,'$1 $2').replace(/\b(AM|PM)\b/g,(_,t)=>t[0]+' M').replace(/&/g,' and ').replace(/\s+/g,' ').trim()
+  .replace(/\b(January|February|March|April|May|June|July|August|September|October|November|December) ([1-9]|[12]\d|3[01])\b/g,(_,m,n)=>m+' '+ordinals[Number(n)-1])
+  .replace(/\b(1[012]|[1-9]):([0-5]\d) (AM|PM)\b/g,timeText)
+  .replace(/\bState Road ([1-9]\d)([1-9]\d)\b/g,'State Road $1, $2')
+  .replace(/\bDriveNC\b/g,'Drive N C')
+  .replace(/\b(AM|PM)\b/g,(_,t)=>t[0]==='A'?'ay em':'pee em').replace(/&/g,' and ').replace(/\s+/g,' ').trim()
 }
 export async function renderVideo(job){
  const dir=await mkdtemp(join(tmpdir(),'news29-'));

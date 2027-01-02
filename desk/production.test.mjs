@@ -128,3 +128,12 @@ test('previous public editions are available without private or unpublished jobs
  assert.equal(result.edition.id,'evening');assert.equal(result.edition.previous[0].id,'morning');
  assert.doesNotMatch(JSON.stringify(result),/draft/)
 });
+
+test('the broadcast read expands dates, times and local road references',async()=>{
+ const {normalize}=await import('./video.mjs');
+ assert.equal(normalize('January 3 at 7:16 AM'),'January third at 7 16 in the morning');
+ assert.equal(normalize('June 21 at 12:00 PM'),'June twenty-first at noon');
+ assert.equal(normalize('5:08 PM'),'5 oh 8 in the evening');
+ assert.equal(normalize('DriveNC lists State Road 1155.'),'Drive N C lists State Road 11, 55.');
+ assert.equal(normalize('newbern29.com/today'),'New Bern twenty nine dot com slash today')
+});
