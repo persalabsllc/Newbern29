@@ -24,12 +24,24 @@ function unseal(name,b){
 }
 export const store={
   async read(name){
+    // Read the authoritative storage version before the body. Never pair a newer
+    // control-plane revision with an earlier document if another writer wins.
+    let meta;
+    try{meta=await blob.head(path(name))}catch(e){
+      if(e instanceof blob.BlobNotFoundError)return {val:null,etag:null};
+      throw e;
+    }
     const r=await blob.get(path(name),{access:'private',useCache:false});
     if(!r) return {val:null,etag:null};
     if(!r.blob?.etag||!r.stream) throw Error('Missing revision');
     const b=Buffer.from(await new Response(r.stream).arrayBuffer());
-    // HTTP response ETags are quoted. The write API takes the underlying object tag.
-    const etag=r.blob.etag.replace(/^"([^"]+)"$/,'$1');
+    const etag=meta.etag;
+    if(!etag||!r.blob.etag||b.length!==meta.size)throw Error('Missing revision');
+    if(etag!==r.blob.etag){
+      const after=await blob.head(path(name));
+      if(after.etag!==etag)throw new blob.BlobPreconditionFailedError();
+      if(name==='feed')console.info('desk revision types',etag.length,r.blob.etag.length,/^"/.test(etag),/^W/.test(r.blob.etag));
+    }
     return {val:unseal(name,b),etag};
   },
   async write(name,val,etag){
