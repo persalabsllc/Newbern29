@@ -21,7 +21,7 @@ function automatic(v,now,fb){
  }
 }
 export function plan(c,now,fb){
- const v=init(c);
+ const v=init(structuredClone(c));
  if(!v.started){
    v.started=now;
    // This commissioning test is permanently excluded from publishing.

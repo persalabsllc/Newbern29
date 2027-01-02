@@ -1,3 +1,4 @@
+import {weatherArt} from './weather-art.mjs';
 import {mkdtemp,readFile,writeFile,rm,copyFile,chmod} from 'node:fs/promises';
 import {readFileSync,existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -47,8 +48,8 @@ const svg=(s,w=W,h=H)=>Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" widt
 const when=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 async function slide(job,s,i,n){
  const map=Number.isFinite(s.lat)&&Number.isFinite(s.lon);
- const photo=map?await renderMap({lat:s.lat,lon:s.lon,width:W,height:400}):
-   await sharp(resolve('public/assets/'+(i%2?'two-rivers':'harbor')+'.webp')).resize(W,400).png().toBuffer();
+ const photo=await weatherArt(s)|| (map?await renderMap({lat:s.lat,lon:s.lon,width:W,height:400}):
+   await sharp(resolve('public/assets/'+(i%2?'two-rivers':'harbor')+'.webp')).resize(W,400).png().toBuffer());
  const logo=await sharp(resolve('public/assets/brand-light.svg')).resize(214,66).png().toBuffer();
  const title=s.headline||job.title;
  const topper=job.rehearsal?'PRIVATE REHEARSAL':job.title.toUpperCase();

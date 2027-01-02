@@ -1,7 +1,7 @@
 {
   "id": "/desk",
-  "name": "New Bern 29 · Assignment Desk",
-  "short_name": "29 Desk",
+  "name": "New Bern 29 · Master Control",
+  "short_name": "29 Control",
   "start_url": "/desk",
   "scope": "/",
   "display": "standalone",

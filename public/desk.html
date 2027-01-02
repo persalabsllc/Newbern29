@@ -7,11 +7,12 @@
 <meta name="theme-color" content="#081a32">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="29 Desk">
-<title>Assignment desk · New Bern 29 TV</title>
+<title>Master Control · New Bern 29 TV</title>
 <link rel="manifest" href="/desk-app/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/desk-app/icon.png">
 <link rel="icon" href="/desk-app/icon.png">
 <link rel="stylesheet" href="/desk-app/style.css">
+<link rel="stylesheet" href="/desk-app/studio.css">
 <script type="module" src="/desk-app/app.js"></script>
 </head>
 <body>
@@ -19,7 +20,7 @@
  <div class="panel">
   <img src="/assets/brand-light.svg" width="156" alt="New Bern 29 TV">
   <div class="eyebrow">Craven County &nbsp; / &nbsp; Newsroom</div>
-  <h1>Assignment desk</h1>
+  <h1>Master Control</h1>
   <p id="gateNote" role="status">Checking station access…</p>
   <form id="login" method="post" hidden>
    <input type="text" name="username" autocomplete="username" value="Newsroom" hidden>
@@ -35,13 +36,14 @@
  <header>
   <div class="wrap top">
    <img src="/assets/brand-light.svg" width="114" alt="New Bern 29 TV">
-   <div><h1>Assignment desk</h1><span id="health">Checking feeds…</span></div>
+   <div><h1>Master Control</h1><span id="health">Checking feeds…</span></div>
    <button id="logout" class="ghost">Sign out</button>
   </div>
   <nav class="wrap" aria-label="Desk views">
-    <button data-view="wire" aria-pressed="true">Wire</button>
+    <button data-view="studio" aria-pressed="true">Studio</button>
+    <button data-view="wire">Wire</button>
     <button data-view="feeds">Sources</button>
-    <button data-view="posts">Post log</button>
+    <button data-view="posts">Posts</button>
     <button data-view="settings">Alerts &amp; Page</button>
   </nav>
  </header>
@@ -49,7 +51,128 @@
   <div id="notice" role="status" hidden></div>
   <div id="banner" hidden></div>
   <div id="status"></div>
-  <section id="wire">
+  <section id="studio" aria-labelledby="controlTitle">
+   <div class="line studioHead">
+    <div>
+     <h2 id="controlTitle">Daily briefings</h2>
+     <div class="fine" id="studioWhen">Checking the schedule…</div>
+    </div>
+    <button class="primary add" id="compose"><span aria-hidden="true">＋</span> Create</button>
+   </div>
+   <div id="studioIssue" role="alert" hidden></div>
+   <div class="weatherStrip">
+    <div id="sky"></div>
+    <a href="/today" target="_blank" rel="noopener">Today &amp; Tomorrow ↗</a>
+   </div>
+   <form id="schedule" method="post" autocomplete="off">
+    <fieldset id="scheduling" disabled>
+     <legend class="visuallyHidden">Automatic editions, Eastern time</legend>
+     <div id="slots"></div>
+     <p class="fine">Previews use current data and stay private. Publish within 30 minutes. Midday runs only for significant new updates.</p>
+     <div class="destinations">
+      <div>
+       <b>Automatic delivery</b>
+       <div class="inlineChecks">
+        <label><input type="checkbox" name="web"> Today &amp; Tomorrow</label>
+        <label><input type="checkbox" name="facebook"> Facebook</label>
+       </div>
+      </div>
+      <div class="row">
+       <button id="undoSchedule" type="button" hidden>Undo</button>
+       <button class="primary" id="saveSchedule" disabled>Save schedule</button>
+      </div>
+     </div>
+     <p id="scheduleNote" class="fine"></p>
+     <details class="explain">
+      <summary>How automatic editions work</summary>
+      <p>Each enabled edition starts about four minutes before airtime. The desk uses public reports, local events and weather. The midday edition runs only when there’s a significant new update. If a source check holds a briefing, review it below.</p>
+      <p>Private previews use current data and expire after 30 minutes. Manually written drafts can be published for seven days. To stop a draft already in production, cancel it in the queue. A Facebook pause under Alerts &amp; Page applies to all Page posts.</p>
+     </details>
+    </fieldset>
+   </form>
+   <div class="studioGrid">
+    <div class="production">
+     <div class="line">
+      <h2>Production queue</h2>
+      <button id="refreshStudio" type="button">Refresh</button>
+     </div>
+     <div class="queueTools">
+      <span class="fine" id="queueCount" role="status"></span>
+      <select id="jobFilter" aria-label="Filter production queue">
+       <option value="all">All items</option>
+       <option value="open">In progress</option>
+       <option value="ready">Ready</option>
+       <option value="review">Needs review</option>
+       <option value="published">Published</option>
+      </select>
+     </div>
+     <div id="jobs"></div>
+     <button id="moreJobs" type="button" hidden>Show more</button>
+    </div>
+    <div class="studioSide">
+     <div class="line"><h2>News wire</h2><button id="openWire">All leads</button></div>
+     <p class="fine">Private leads. Verify with the source before writing.</p>
+     <div id="headlines"></div>
+     <details id="inputHealth">
+      <summary>Briefing sources</summary>
+      <div></div>
+     </details>
+    </div>
+   </div>
+   <dialog id="editor" aria-labelledby="editorTitle">
+    <form id="composeForm" method="post" autocomplete="off">
+     <div class="line">
+      <h2 id="editorTitle">Create a draft</h2>
+      <button class="close" type="button" aria-label="Close draft editor">×</button>
+     </div>
+     <p id="wireWarning" class="callout" hidden></p>
+     <label>Format
+      <select id="kind" name="kind">
+       <option value="video">Narrated video</option>
+       <option value="graphic">News graphic &amp; map</option>
+       <option value="text">Text update</option>
+      </select>
+     </label>
+     <label>Headline<input id="draftTitle" name="title" required maxlength="100"></label>
+     <div class="line">
+      <label for="draftScript" id="draftLabel">Narration</label>
+      <span id="charCount" class="fine"></span>
+     </div>
+     <textarea id="draftScript" name="script" required maxlength="2200" rows="6" aria-describedby="charCount"></textarea>
+     <label>Source <small>optional</small><input name="source" id="draftSource" maxlength="64" placeholder="Public source name"></label>
+     <details id="mapFields">
+      <summary>Add a location to the map</summary>
+      <p class="fine">Use verified coordinates for a public location in Craven County. Keep private addresses out.</p>
+      <div class="line">
+       <label>Latitude<input type="number" step="any" name="lat" id="draftLat"></label>
+       <label>Longitude<input type="number" step="any" name="lon" id="draftLon"></label>
+      </div>
+     </details>
+     <p class="fine">This creates a private draft. Review the finished item and choose where to publish it in the queue.</p>
+     <p id="editorError" role="alert" hidden></p>
+     <div class="row">
+      <button id="clearDraft" type="button">Clear</button>
+      <button id="saveDraft" class="primary right">Create private draft</button>
+     </div>
+    </form>
+   </dialog>
+   <dialog id="review" aria-labelledby="reviewTitle">
+    <div class="line">
+     <h2 id="reviewTitle">Review draft</h2>
+     <button class="close" aria-label="Close preview">×</button>
+    </div>
+    <div id="reviewCopy"></div>
+    <form id="publishForm" method="post">
+     <b>Publish publicly to</b>
+     <label><input type="checkbox" name="web"> Today &amp; Tomorrow</label>
+     <label><input type="checkbox" name="facebook"> Facebook <small id="pageNote"></small></label>
+     <p class="fine">Check names, facts, source, rights and locations. Once confirmed, the desk will pick this up on its next run.</p>
+     <button id="sendDraft" class="danger" disabled>Publish</button>
+    </form>
+    <p id="reviewError" role="alert" hidden></p>
+   </dialog>
+  </section>
+  <section id="wire" hidden>
    <div class="line"><h2>News wire</h2><button id="refresh">Refresh</button></div>
    <div class="line filters">
     <select id="filter" aria-label="Filter stories">
@@ -75,8 +198,8 @@
    </article>
   </section>
   <section id="posts" hidden>
-   <h2>Facebook post log</h2>
-   <p class="fine">Only eligible NCDOT notices enter this log. Check the Page before retrying a post with uncertain delivery. Confirm and add subsequent updates yourself.</p>
+   <h2>Facebook traffic log</h2>
+   <p class="fine">For briefings and manual posts, see the Studio queue. Check the Page before retrying a post with uncertain delivery. Confirm and add subsequent updates yourself.</p>
    <div id="history"></div>
   </section>
   <section id="settings" hidden>
@@ -95,13 +218,13 @@
    <article>
     <div class="line"><h3>Facebook publishing</h3><span id="fbStatus" class="badge"></span></div>
     <p id="pageInfo"></p>
-    <p>When enabled, the desk can post new Craven County crashes and unplanned full closures that pass NCDOT and DriveNC checks. It includes the source, time, location and “Stay tuned to New Bern 29 TV as this story develops.”</p>
-    <p class="fine">Police and medical details, tips, planned work, old or conflicting reports and all other feeds stay private. Reopenings and corrections need an editor.</p>
+    <p>This switch controls all Facebook publishing, including Studio posts, scheduled editions with Facebook delivery enabled, and new Craven County crashes and unplanned full closures that pass NCDOT and DriveNC checks. Traffic posts include the source, time, location and “Stay tuned to New Bern 29 TV as this story develops.”</p>
+    <p class="fine">Private wire leads never publish automatically. Verify manual drafts before publishing. Reopenings and corrections need an editor.</p>
     <div id="connected" hidden>
-      <label id="affirm"><input type="checkbox" id="confirm"> I verified this Page ID and authorize these public traffic posts.</label>
+      <label id="affirm"><input type="checkbox" id="confirm"> I verified this Page ID and authorize traffic posts, enabled editions and confirmed Studio posts.</label>
       <div class="row">
-        <button id="enable" class="primary" disabled>Enable auto-posting</button>
-        <button id="pause" class="danger">Pause posting</button>
+        <button id="enable" class="primary" disabled>Enable Page publishing</button>
+        <button id="pause" class="danger">Pause all Page posts</button>
         <button id="disconnect">Disconnect</button>
       </div>
     </div>

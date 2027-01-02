@@ -49,7 +49,7 @@ export function studioView(c,day,now){
  return {settings,slots,jobs:jobs.filter(j=>j.created>now-archive).slice(0,65).map(({fbId,scenes,guard,token,...j})=>({...j,...(available(j,now)?{mediaUrl:mediaUrl(j.id)}:{})})),last:day?.asOf||null,health:day?.health||[],today:local(now).date,weather:day?.weather||{days:[],now:null}}
 }
 export function change(c,b,cfg,now){
- const v=init(c);
+ const v=init(structuredClone(c));
  if(b.op==='settings'){
    for(const k of Object.keys(defaults)){
      if(typeof b.settings?.[k]!=='boolean')bad('Check the edition and channel switches.');

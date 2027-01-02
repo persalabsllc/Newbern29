@@ -1,0 +1,156 @@
+/* Master Control */
+#office>.wrap,header .wrap{width:min(1100px,100%)}
+#office nav{gap:clamp(18px,3.8vw,48px)}
+#office nav button{white-space:nowrap}
+#office header{background:linear-gradient(100deg,#081a32,#0a2d59)}
+#office .top{padding-block:17px}
+#office .top div{display:flex;align-items:baseline;gap:18px}
+#office .top h1{letter-spacing:-.045em}
+#office #status{gap:0;border:1px solid var(--line);border-radius:10px;background:white;margin-bottom:22px}
+#office #status button{display:flex;align-items:center;gap:12px;justify-content:space-between;border:0;background:transparent;box-shadow:none;border-radius:0;margin-block:10px;padding:4px 20px}
+#office #status button+button{border-left:1px solid var(--line)}
+#office #status span{margin:0}
+#office #status b{font-size:.86rem;color:#104b90}
+#office #status button:hover{background:var(--paper)}
+.visuallyHidden{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#studio{overflow-wrap:anywhere}
+#studio button{touch-action:manipulation}
+.studioHead{margin-bottom:15px}
+.studioHead h2{font-size:clamp(1.48rem,2.4vw,1.92rem);letter-spacing:-.048em}
+#studioWhen{margin-top:3px}
+#studio .add{font-size:.95rem;padding:9px 18px;background:#0c51b6;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.add span{font-size:1.2rem;line-height:1}
+#studio .attention,#editorError,#reviewError{color:#963e00}
+#studioIssue,#studio .callout,#editorError,#reviewError{padding:11px 14px;background:#fff1d8;border-radius:8px;color:#753d09;font-size:.87rem}
+#studioIssue{margin-bottom:12px}
+.weatherStrip{padding:18px 24px;background:linear-gradient(105deg,#052143,#0a2855d9 59%,#05234b91),url(/assets/harbor.webp) 72% 51%/cover,var(--ink);color:white;display:flex;align-items:center;justify-content:space-between;gap:16px;border-radius:13px 13px 0 0;min-height:92px}
+.weatherStrip a{color:white;font-size:.82rem;text-decoration:none;white-space:nowrap;padding:10px 12px;background:#001a39a8;border:1px solid #ffffff7a;border-radius:8px}
+.weatherStrip a:hover{background:#001a39e0}
+#sky{display:flex;align-items:flex-start;justify-content:flex-start;flex:1}
+#sky div{width:33.3%;padding-inline:clamp(16px,2.8vw,42px) 12px;border-left:1px solid #ffffff55}
+#sky div:first-child{padding-left:0;border:0}
+#sky span,#sky b,#sky small{display:block}
+#sky span{font-size:.64rem;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:#c3dfff}
+#sky b{font-size:1.3rem;line-height:1.4;letter-spacing:-.035em}
+#sky small{font-size:.78rem;color:#ecf4ff}
+#schedule{border-radius:0 0 13px 13px;background:white;box-shadow:0 2px 4px #162c4105;border:1px solid var(--line);border-top:none}
+#scheduling{padding:0 22px 14px;border:0;min-width:0;margin:0}
+#slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 -22px}
+.slot{padding:18px 22px 14px;display:flex;flex-direction:column}
+.slot+.slot{border-left:1px solid var(--line)}
+.slot .line{margin-bottom:6px}
+.slot time{color:var(--blue);font-size:.88rem;font-weight:700}
+.slot h3{margin-bottom:14px;letter-spacing:-.035em;font-size:clamp(1rem,1.7vw,1.18rem)}
+.slot button{margin-top:auto;min-height:38px;color:#114f99;background:#f1f6ff;border-color:#d7e7fd;padding:6px 12px}
+#studio .switch{display:inline-flex;align-items:center;gap:7px;cursor:pointer;margin:0;color:var(--muted);font-size:.75rem;position:relative}
+.switch span{min-width:20px}
+.switch input[type=checkbox]{appearance:none;-webkit-appearance:none;height:24px;width:43px;border:0;border-radius:18px;background:#76839a;padding:3px;margin:0;cursor:pointer}
+.switch input::before{content:"";display:block;width:18px;height:18px;border-radius:50%;background:white;box-shadow:0 1px 3px #08234244}
+.switch input:checked{background:#047454}
+.switch input:checked::before{transform:translateX(19px)}
+.switch input:checked+span{color:var(--green)}
+.destinations,.inlineChecks,.queueTools{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px}
+.destinations,.queueTools{justify-content:space-between}
+.destinations{border-top:1px solid var(--line);margin-top:12px;padding:12px 0 0}
+.destinations b{font-size:.94rem}
+.inlineChecks label{margin:6px 0 0;font-size:.84rem;cursor:pointer}
+.destinations button{min-height:40px}
+#studio .explain{border:none;padding:0;margin-top:8px;font-size:.85rem;color:var(--muted)}
+#studio .explain summary{font-size:.8rem}
+.studioGrid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:30px;margin-top:26px}
+.studioGrid h2{font-size:1.3rem}
+.studioGrid .line button{font-size:.8rem;min-height:36px;padding:5px 12px}
+.queueTools,.studioSide>p{margin-top:10px}
+.queueTools select{font-size:.85rem;padding:5px 10px;min-height:36px}
+#moreJobs{margin-top:14px;width:100%}
+#studio .job{padding:17px}
+.job .meta{margin-bottom:8px}
+.job .tag.ready,.job .tag.published{background:#def5eb;color:#046344}
+.job .tag.queued,.job .tag.rendering,.job .tag.scheduled,.job .tag.publishing{background:#e1ecff;color:#064a9e}
+.job .cancel{color:var(--red);border-color:#eebcc8}
+#headlines article{padding:15px}
+#headlines .meta{margin-bottom:9px}
+#headlines h3{font-size:1rem;line-height:1.36}
+#headlines .row{justify-content:space-between;margin-top:9px}
+#headlines button{min-height:36px;padding:5px 12px}
+#inputHealth .line{margin-top:8px}
+#studio dialog{width:min(570px,100% - 24px);margin:auto;max-height:92dvh;overflow:auto;overscroll-behavior:contain;color:var(--ink);border-radius:17px;border:0;box-shadow:0 20px 90px #04152c66;padding:22px}
+#studio dialog::backdrop{background:#02142dc4}
+body:has(dialog[open]){overflow:hidden}
+#studio .close{font-size:1.4rem;line-height:1;height:42px;width:42px;padding:0}
+#studio textarea,#editor select{display:block;width:100%;border:1px solid #bbc8da;border-radius:9px;padding:10px 12px;font:400 1rem/1.45 Inter,system-ui,sans-serif;color:var(--ink);margin-top:5px;resize:vertical}
+#studio dialog small{font-weight:400;font-size:.79rem;color:var(--muted)}
+#editor .line label{margin:10px 0 0}
+#charCount{margin-top:10px}
+#editor .row{margin-top:18px}
+#studio #saveDraft{margin-left:auto}
+#reviewCopy h3{margin-top:14px}
+#reviewCopy video,#reviewCopy img{display:block;max-height:44dvh;max-width:100%;border-radius:8px;margin:14px auto;background:var(--ink)}
+#reviewCopy video{width:auto;aspect-ratio:9/16}
+#reviewCopy a{font-size:.84rem}
+#reviewCopy p{font-size:.92rem}
+#reviewCopy p.fine{font-size:.82rem}
+#publishForm{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+#sendDraft{margin-top:16px;width:100%}
+@media(max-width:850px){
+ .studioGrid{gap:20px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+ #office #status button{padding-inline:14px;gap:8px}
+ #sky div{padding-inline:12px}
+ .slot{padding:14px}
+ #scheduling{padding-inline:14px}
+ #slots{margin-inline:-14px}
+ .weatherStrip{padding:15px 14px}
+}
+@media(max-width:735px){
+ #office .top div{display:block}
+ #office #status button{display:block;text-align:left;margin-block:6px;padding:3px 10px}
+ #office #status b{font-size:.8rem}
+ #office #status span{font-size:.58rem}
+ .studioGrid{display:flex;flex-direction:column;gap:28px}
+ .weatherStrip{display:block;padding:14px}
+ .weatherStrip a{display:inline-block;margin-top:10px;font-size:.75rem;padding:6px 10px}
+ #sky div{padding-inline:12px 4px}
+ #sky b{font-size:1.06rem}
+ #sky small{font-size:.68rem}
+ #sky span{font-size:.58rem}
+ #slots{display:block}
+ .slot{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 12px;padding:12px 14px}
+ .slot+.slot{border-top:1px solid var(--line);border-left:0}
+ .slot .line{grid-column:1/-1;grid-row:1;margin:0}
+ .slot h3{font-size:.97rem;margin:0}
+ .slot button{font-size:.75rem;min-height:36px;padding:5px 9px}
+ .switch input[type=checkbox]{width:47px;height:28px}
+ .switch input::before{width:22px;height:22px}
+ .destinations .row{width:100%;justify-content:flex-end}
+ .destinations .primary{flex:1}
+ #studio dialog{padding:17px;border-radius:13px}
+}
+@media(max-width:620px){
+ #office nav{gap:6px;justify-content:space-between}
+ #office nav button{font-size:clamp(.705rem,3.3vw,.81rem);letter-spacing:-.015em}
+ #office .top{padding-block:12px}
+ #office #status{margin-bottom:16px}
+ #office .top img{width:80px}
+ #office .top h1{font-size:1.12rem}
+ #office .top span{font-size:.7rem}
+ .studioHead h2{font-size:1.38rem}
+ #studioWhen{font-size:.72rem}
+ #studio .add{padding:8px 12px;font-size:.87rem}
+ .inlineChecks{gap:5px 14px}
+ .inlineChecks label{font-size:.8rem}
+ #studio .job .row,.row{gap:8px}
+ #studio .job .row button{font-size:.8rem;padding-inline:9px}
+ .filters select,#jobFilter{font-size:1rem}
+ .fine{font-size:.8rem}
+}
+@media(max-width:370px){
+ #office nav button{font-size:.67rem}
+ #office #status button{padding:3px 6px}
+ #office .top img{width:63px}
+ #office .top h1{font-size:1rem}
+ #sky span{font-size:.52rem}
+ #sky b{font-size:.94rem}
+ #sky div{padding-left:7px}
+ #editor .row{gap:5px}
+ #editor .row button{padding-inline:7px;font-size:.81rem}
+}
