@@ -1,6 +1,8 @@
 import {readFile,writeFile,rm,cp,copyFile,mkdir} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import sharp from 'sharp';
+import {build} from 'esbuild';
+import {uploadPage,uploadCallout} from './upload-page.mjs';
 import {onDemand} from './on-demand.mjs';
 import {applicationHref,fileNumber,noticePage} from './fcc.mjs';
 const symbols = await readFile('symbols.svg','utf8');
@@ -139,7 +141,9 @@ const frontNews = `<div class="wrap section columns">
 
 const pages = {
   ...vod.pages,
-  '/':[`New Bern 29 TV | ${slogan}`,'Watch New Bern 29 shows on demand. Check the TV guide, local weather, civic announcements and community calendar.',home+vod.front+frontNews+weather+coverage(false)],
+  '/':[`New Bern 29 TV | ${slogan}`,'Watch New Bern 29 shows on demand. Check the TV guide, local weather, civic announcements and community calendar.',home+vod.front+uploadCallout(icon)+frontNews+weather+coverage(false)],
+  '/upload':['Send Photos &amp; Videos','Share photos and videos privately with New Bern 29 TV. Contact information and rebroadcast permission are optional.',
+    banner('Send photos &amp; videos','Send files privately to our team. You can leave your name and contact information blank.')+uploadPage(icon)],
   '/tv-guide':['TV Guide','Check Channel 29 listings for the next seven days.',
     banner('TV Guide','Channel 29.1 · All times Eastern')+
     `<section class="wrap section"><div id="guide"></div><noscript>Enable JavaScript to see the seven-day schedule.</noscript></section>`],
@@ -240,7 +244,8 @@ function documentHTML(route,[title,description,body,art]) {
   <link rel="icon" href="/favicon.svg?v=gloss" type="image/svg+xml">
   <link rel="preload" href="/assets/inter-700.woff" as="font" type="font/woff" crossorigin>
   ${route === '/' ? '<link rel="preload" href="/assets/two-rivers.webp" as="image" fetchpriority="high">' : ''}
-  <link rel="stylesheet" href="/style.css?v=everything">
+  <link rel="stylesheet" href="/style.css?v=upload">
+  ${route==='/upload'?'<link rel="stylesheet" href="/upload.css"><script type="module" src="/upload.js"></script>':''}
   ${art || route==='/'?`<link rel="stylesheet" href="/on-demand.css?v=share">
   <script type="module" src="/share.js"></script>`:''}
   <script src="/main.js?v=gloss" type="module"></script>
@@ -260,6 +265,7 @@ function documentHTML(route,[title,description,body,art]) {
       <a href="/" class="brand" aria-label="New Bern 29 TV home"><img width="214" height="66" src="/assets/brand.svg?v=gloss" alt="New Bern 29 TV"></a>
       <nav id="navigation" aria-label="Main">
         ${Object.entries(sections).map(([url,label])=>`<a href="${url}"${route === url?' aria-current="page"':route.startsWith(url+'/')?' aria-current="location"':''}>${label}</a>`).join('')}
+        <a href="/upload" class="upload-link"${route==='/upload'?' aria-current="page"':''}>${icon('upload')}Upload<span> photos &amp; videos</span></a>
         <a id="mobile-local" href="/local">Local Updates</a>
         <a id="mobile-watch" href="/watch">Watch 29</a>
       </nav>
@@ -281,6 +287,7 @@ function documentHTML(route,[title,description,body,art]) {
       <a href="/on-demand">On Demand</a>
       <a href="/watch">How to Watch</a>
       <a href="/#coverage">Coverage Map</a>
+      <a href="/upload">Send Photos &amp; Videos</a>
       <a href="/local">Local Updates</a>
       <a href="/about">About 29</a>
       <a href="/fcc-applications">FCC Applications</a>
@@ -293,6 +300,7 @@ function documentHTML(route,[title,description,body,art]) {
 
 await rm('dist',{recursive:true,force:true});
 await cp('public','dist',{recursive:true});
+await build({entryPoints:['upload-client.mjs'],bundle:true,format:'esm',platform:'browser',target:'es2022',minify:true,outfile:'dist/upload.js'});
 await copyFile('node_modules/hls.js/dist/hls.min.mjs','dist/assets/hls.min.mjs');
 await copyFile('node_modules/hls.js/LICENSE','dist/assets/hls-license.txt');
 // Social previews and downloadable covers use JPEG. Browsing still uses WebP.

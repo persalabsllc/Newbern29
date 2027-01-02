@@ -10,10 +10,19 @@ const {headers} = JSON.parse(await readFile('vercel.json'));
 createServer(async (req,res) => {
   for (const {key,value} of headers[0].headers) res.setHeader(key,value);
   const path = new URL(req.url,'http://localhost').pathname;
-  if (['/api/weather','/api/local','/api/events'].includes(path)) {
+  if (['/api/weather','/api/local','/api/events','/api/upload'].includes(path)) {
     const {default:handler} = await import('.'+path+'.js');
     res.status = code => {res.statusCode=code;return res;};
     res.json = data => {res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data));};
+    if (path==='/api/upload' && req.method==='POST') {
+      let raw = '';
+      req.setEncoding('utf8');
+      for await (const chunk of req) {
+        raw += chunk;
+        if (raw.length>20000) return res.status(413).end();
+      }
+      try { req.body = JSON.parse(raw); } catch { return res.status(400).end(); }
+    }
     return handler(req,res);
   }
   try {

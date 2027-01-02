@@ -6,7 +6,17 @@ Local television website for New Bern, North Carolina. The public pages cover on
 
 Use Node.js 22 or later. Run `npm ci`, then `npm start` to serve http://127.0.0.1:4173. Run `npm test` for automated checks and `npm run build` to generate the site in `dist/`.
 
-Vercel builds the production site from `main`. The build in `build.mjs` combines the public files, station information and navigation. The serverless functions are in `api/`. No API keys are required. The production domain is newbern29.com.
+Vercel builds the production site from `main`. The build in `build.mjs` combines the public files, station information and navigation. The serverless functions are in `api/`. The upload endpoint uses a project-connected private Vercel Blob store. The production domain is newbern29.com.
+
+## Viewer submissions
+
+The [upload page](https://newbern29.com/upload) accepts up to five images or videos (250 MB each, 500 MB combined). Name, email, phone, message and the unchecked rebroadcast option are independent and optional. Uploads never enter the public catalog automatically.
+
+In the Vercel project, open Storage → newbern29-submissions → Manage Blobs → `inbox`. A folder ends with the confirmation number the viewer receives. Look for the server-created receipt alongside the numbered originals. A folder without a receipt is incomplete. In `00-REVIEW-ONLY.json` the viewer has given no broadcast permission. In `00-REBROADCAST-YES.json` the viewer has checked the permission box. The record includes the text shown, the viewer's choice, timestamps, any supplied details, original filenames and corresponding stored paths. Check the source and rights before use. Keep contact details private and treat files as untrusted.
+
+The project uses Blob OIDC, `BLOB_STORE_ID` and `BLOB_WEBHOOK_PUBLIC_KEY`. Server-issued upload grants are confined to each assigned path, size and content type. The browser sends originals directly to private storage, with multipart transfers above 8 MB. Session records and unfinished uploads have a one-day expiration. The server checks sizes, types and file signatures before removing expiration for completed files and saving a receipt. Completed submissions remain until station staff remove them. Review storage usage periodically.
+
+Run `npm test` without storage access. The local page and validation work with `npm start`. Completing a real upload requires the project connection or a separate private test store and matching server credentials. Do not commit credentials or viewer submissions.
 
 ## On Demand
 

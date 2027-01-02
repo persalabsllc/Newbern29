@@ -680,3 +680,33 @@ dialog .map-caption{padding:14px 20px;font-size:13px}
   .weather-link #temp{font-size:14px}
 }
 .watch-layout .button{margin:5px 5px 0 0}
+
+/* Viewer submissions */
+nav#navigation .upload-link{color:#104992;gap:6px}
+.upload-link span{display:none}
+.upload-link .icon{width:18px;height:18px}
+.send-banner{background:var(--night);color:white}
+.send-banner .wrap{display:flex;justify-content:space-between;align-items:center;padding-block:30px;gap:20px}
+.send-banner h2{font:700 clamp(23px,2.2vw,36px)/1.15 var(--display);letter-spacing:-.04em}
+.send-banner p{margin-top:7px;color:#d9e9ff;font-size:15px}
+.send-banner a{flex:none}
+@media(min-width:781px) and (max-width:1330px){
+  nav#navigation{gap:1.25vw}
+  .head{gap:12px}
+  .head-actions{gap:14px}
+  nav#navigation a{font-size:14px}
+  .head .how{font-size:14px;padding-inline:12px}
+}
+@media(min-width:781px) and (max-width:1210px){
+  .head .how{display:none}
+}
+@media(min-width:781px) and (max-width:960px){
+  .head .weather-link{display:none}
+  nav#navigation{gap:1.5vw}
+}
+@media(max-width:780px){
+  nav#navigation .upload-link{gap:0}
+  .upload-link span{display:inline;white-space:pre}
+  .upload-link .icon{margin-right:8px}
+  .send-banner .wrap{flex-direction:column;align-items:flex-start}
+}

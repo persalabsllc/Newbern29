@@ -1,0 +1,59 @@
+.inner-hero{padding-block:clamp(24px,3vw,48px)}
+.inner-hero h1{font-size:clamp(30px,3.2vw,50px)}
+.send-media{max-width:1130px}
+.send-media fieldset{border:none;padding:0;margin:0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(36px,6vw,96px)}
+.send-media .title-row{margin:0 0 18px}
+.send-media h2{font:700 clamp(24px,2vw,29px)/1.22 var(--display);letter-spacing:-.04em;color:var(--navy)}
+.media-source,.media-details{min-width:0}
+#drop-zone{display:flex;cursor:pointer;position:relative;align-items:center;justify-content:center;flex-direction:column;gap:12px;min-height:280px;padding:25px 12px;border-radius:10px;border:2px dashed #89a6d0;background:linear-gradient(130deg,#f7fbff,#ebf3ff);text-align:center}
+#drop-zone:focus-within,#drop-zone:hover,#drop-zone.over{border-color:#0058bb;background:#e6f1ff}
+#drop-zone:focus-within{outline:3px solid #2577db;outline-offset:3px}
+#media{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1}
+#media::file-selector-button{cursor:pointer}
+#drop-zone .button{min-height:46px;padding-inline:25px}
+.media-art{width:104px;margin-bottom:6px}
+.drag-hint,.formats,#file-hint,.title-row>span{color:var(--muted);font-size:14px}
+#file-hint{margin:15px 0 5px;font-weight:700;color:var(--ink)}
+.formats{font-size:13px;line-height:1.5}
+#file-list{padding:0;margin:14px 0 0;list-style:none}
+#file-list li{display:flex;align-items:center;gap:12px;font-size:14px;padding:7px 0;border-bottom:1px solid #d6e1ef}
+#file-list li span{overflow-wrap:anywhere;flex:1}
+#file-list small{font-size:13px;color:var(--muted);white-space:nowrap}
+#file-list button,#stop{font-size:14px;color:var(--link);font-weight:bold;min-height:44px}
+#file-list button:hover,#stop:hover{text-decoration:underline}
+#file-error,#send-error{color:#a00421;font-weight:bold;font-size:15px}
+.media-details label{display:block;font-weight:700;font-size:14px}
+.media-details textarea,.media-details input:not([type="checkbox"]){width:100%;border:1px solid #aebfd5;border-radius:6px;font:400 16px/1.45 Inter,Arial,sans-serif;display:block;color:var(--ink);margin:5px 0 14px;padding:10px 12px}
+.media-details textarea{resize:vertical;min-height:76px}
+.media-details input:not([type="checkbox"]){height:44px}
+.media-details :is(input,textarea):focus-visible{outline:3px solid #2478da;outline-offset:1px}
+.contact-fields{display:grid;grid-template-columns:1.23fr 1fr;gap:14px}
+.media-details .permission{display:flex;align-items:start;gap:12px;font-weight:400;font-size:14px;color:var(--ink);cursor:pointer;border-top:1px solid #d6e1ef;margin:7px 0 22px;padding-top:19px}
+.permission input{width:21px;height:21px;padding:0;flex:none;accent-color:var(--blue);margin:1px 0 0;cursor:pointer}
+.permission strong{display:block;margin-bottom:4px;font-size:15px}
+.permission small,.permission span span{font-size:14px;font-weight:400;color:var(--muted)}
+.permission span span{display:block;margin-top:4px}
+.media-details button{width:100%}
+.send-media fieldset:disabled{opacity:.65;pointer-events:none}
+#transfer{display:flex;align-items:center;gap:20px;margin-top:22px}
+#transfer progress{flex:1;min-width:0;height:15px;accent-color:var(--blue)}
+#send-error:not(:empty),#progress-text:not(:empty){margin-top:12px}
+#progress-text{font-weight:700;color:var(--navy)}
+#received{padding:24px 0 48px;text-align:center;outline:none}
+#received .icon{width:52px;height:52px;border-radius:50%;padding:10px;background:#ddf7eb;color:#0c6344}
+#received h2{margin:18px auto 12px}
+#reference{margin:8px 0 23px;color:var(--muted)}
+@media(max-width:840px){
+  .send-media{max-width:575px}
+  .send-media fieldset{grid-template-columns:minmax(0,1fr);gap:27px}
+  #drop-zone{min-height:180px;gap:9px}
+  .media-art{width:82px}
+  .send-media .title-row{margin-bottom:14px}
+}
+@media(pointer:coarse){.drag-hint{display:none}}
+@media(max-width:550px){
+  .contact-fields{grid-template-columns:1fr;gap:0}
+  #file-hint{font-size:13px}
+  #file-list li{gap:8px;font-size:13px}
+  .inner-hero h1{font-size:clamp(24px,6.8vw,34px);text-wrap:balance}
+}
