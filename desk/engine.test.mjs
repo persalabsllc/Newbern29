@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {merge,draft,canPost} from './engine.mjs';
+import {scan} from './monitor.mjs';
+const now=Date.now();
+const iso=ms=>new Date(ms).toISOString();
+const report={id:'agency-123',title:'Crash',body:'Never copy this narrative',at:iso(now-60000),upstreamAt:iso(now-60000),start:iso(now-120000),active:true,auto:true,kind:'crash',closed:false,road:'US 70',direction:'Westbound',location:'at Airport Rd',priority:'urgent',url:'https://drivenc.gov/'};
+const cfg={facebook:{enabled:true,since:now-600000,id:'123',token:'mock'},devices:[{id:'phone',sub:{}}]};
+const source={id:'roads',url:'https://drivenc.gov/',label:'NCDOT',interval:1};
+const run=(st,items,opt=cfg,t=now,src=source)=>merge(st,[{source:src,items}],t,opt);
+test('create a silent baseline and suppress replays',()=>{
+ const st={};
+ assert.deepEqual(run(st,[report]),{pending:[],alerts:[]});
+ assert.equal(run(st,[report],cfg,now+60000).pending.length,0);
+ assert.equal(st.pushes.length,0);
+});
+test('confirmed road notice produces one local templated post and phone alert',()=>{
+ const st={};run(st,[],cfg,now-60000);
+ const r=run(st,[report]);assert.equal(r.pending.length,1);assert.equal(st.pushes.length,1);
+ assert.match(st.posts[0].message,/NCDOT reports a crash on US 70 Westbound at Airport Rd/);
+ assert.doesNotMatch(st.posts[0].message,/narrative/);
+ assert.equal(run(st,[{...report,id:'event2'}],cfg,now+60000).pending.length,0);
+ assert.equal(run(st,[report],cfg,now+120000).pending.length,0);
+});
+test('stale, planned, sensitive, invalid or ended items cannot auto publish',()=>{
+ for(const patch of [{at:iso(now-21*60000)},{kind:'planned'},{active:false},{auto:false},{end:iso(now-1)},{location:'at Injured Dr'},{location:''},{upstreamAt:null},{start:iso(now+120000)},{resolved:true},{kind:'closure'}])assert.equal(canPost({...report,...patch},now),false);
+ assert.equal(canPost({...report,closed:true,kind:'closure'},now),true);
+ assert.equal(draft({...report,road:'US 70\nget out'}),'');
+});
+test('other sources cannot publish even if the payload resembles official traffic',()=>{
+ const st={};const src={...source,id:'tips'};run(st,[],cfg,now-60000,src);
+ assert.equal(run(st,[report],cfg,now,src).pending.length,0);assert.equal(st.pushes.length,1);
+});
+test('connecting a page never backfills an earlier notice',()=>{
+ const st={};run(st,[],{},now-60000);run(st,[report],{});
+ assert.equal(run(st,[report],{facebook:{enabled:true,since:now+10}},now+60000).pending.length,0);
+});
+function dbMock(){
+ const st={};run(st,[],cfg,now-60000);
+ const data={feed:st,settings:structuredClone(cfg)},rev={feed:1,settings:1},ids=new Set();
+ return {data,read:async n=>({val:structuredClone(data[n]),etag:rev[n]}),write:async(n,v,r)=>{if(rev[n]!==r)throw Error('collision');data[n]=structuredClone(v);return ++rev[n]},claim:async id=>{if(ids.has(id))return false;ids.add(id);return true}};
+}
+test('failed preflight holds a post and notification still runs',async()=>{
+ const db=dbMock();let sent=0,phone=0;
+ process.env.DESK_WEBPUSH='{}';
+ await scan({db,definitions:[{...source,run:async()=>[report]}],verify:async()=>false,send:async()=>{sent++},notify:async()=>{phone++}});
+ assert.equal(sent,0);assert.ok(phone);assert.equal(db.data.feed.posts[0].status,'held');
+});
+test('concurrent scans reserve once and do not resend on ambiguous responses',async()=>{
+ for(const err of [false,true]){
+  const db=dbMock();db.data.settings.devices=[];let sent=0;
+  const start=()=>scan({db,definitions:[{...source,run:async()=>[report]}],verify:async()=>true,send:async()=>{sent++;if(err)throw Object.assign(Error(),{code:'ambiguous'});return '123_987'}});
+  await Promise.allSettled([start(),start()]);await start();
+  assert.equal(sent,1);assert.equal(db.data.feed.posts[0].status,err?'check':'sent');
+ }
+});
