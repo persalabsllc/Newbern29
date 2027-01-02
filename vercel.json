@@ -49,14 +49,23 @@
     {
       "path": "/api/desk-cron",
       "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/production",
+      "schedule": "* * * * *"
     }
   ],
   "functions": {
     "api/desk-cron.js": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "{public/assets/*.woff,public/assets/brand-light.svg}"
     },
     "api/desk.js": {
       "maxDuration": 30
+    },
+    "api/production.js": {
+      "maxDuration": 300,
+      "includeFiles": "{station-voice/**,node_modules/sherpa-onnx-linux-x64/**,node_modules/sherpa-onnx-node/**,node_modules/@ffmpeg-installer/linux-x64/ffmpeg,public/assets/*.woff,public/assets/brand-light.svg,public/assets/harbor.webp,public/assets/two-rivers.webp}"
     }
   }
 }

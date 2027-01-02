@@ -10,7 +10,7 @@ const data = JSON.parse(await readFile('public/programs.json','utf8'));
 const streaming = !!data.streamUrl;
 
 const icon = key => `<svg class="icon" aria-hidden="true"><use href="#${key}"/></svg>`;
-const sections = {'/':'Home','/on-demand':'On Demand','/tv-guide':'TV Guide','/weather':'Weather','/community':'Community','/about':'About 29'};
+const sections = {'/today':'Today','/on-demand':'On Demand','/tv-guide':'TV Guide','/weather':'Weather','/community':'Community','/about':'About 29'};
 const link = (url,label) => `<a class="text-link" href="${url}">${label}${icon(url.startsWith('/')?'arrow':'open')}</a>`;
 const vod = onDemand(icon,link);
 const shareArt = path => path.replace(/\.webp$/,'.jpg');
@@ -21,7 +21,7 @@ const menu = [
   ['list','TV Guide','On Channel 29','/tv-guide'],
   ['weather-symbol','Weather & Radar','Local forecast','/weather'],
   ['calendar','Event Calendar','Around town','/community'],
-  ['newspaper','Local Updates','City & county','/local']
+  ['newspaper','Today &amp; Tomorrow','Daily briefings','/today']
 ];
 // Positions in the 1728 × 1128 regional map. Keep the text as vectors
 // so that place names stay sharp when readers open the expanded view.

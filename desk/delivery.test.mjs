@@ -139,3 +139,55 @@ test('push failures expose safe status only. Bad subscriptions never reach trans
   await assert.rejects(sendPush({}, 'test', { ...vapid, fetcher }), safe('invalid'));
   assert.equal(count, 1);
 });
+
+test('Page photo and video use one multipart write after the final approval check',async()=>{
+  for(const media of ['image','video']){
+    const photo=media==='image',calls=[]
+    const bytes=Buffer.from('local fixture bytes')
+    const fetcher=async(url,options)=>{
+      calls.push({url,options})
+      return Response.json(options.method==='GET'?profile:photo?{id:'999',post_id:profile.id+'_777'}:{id:'888'})
+    }
+    const allowPublish=async()=>calls.length===1 && calls[0].options.method==='GET'
+    assert.equal(await publishPage({...post,[media]:bytes,fetcher,allowPublish}),photo?profile.id+'_777':'888')
+    assert.equal(calls.length,2)
+    const {url,options}=calls[1]
+    assert.equal(options.method,'POST')
+    assert.equal(url,(photo?'https://graph.facebook.com':'https://graph-video.facebook.com')+'/v27.0/'+profile.id+(photo?'/photos':'/videos'))
+    assert.equal(options.headers.Authorization,'Bearer '+token)
+    assert.equal(options.redirect,'error')
+    const body=options.body
+    assert.ok(body instanceof FormData)
+    assert.equal(body.get(photo?'caption':'description'),post.message)
+    assert.equal(body.get('published'),'true')
+    const file=body.get('source')
+    assert.equal(file.type,photo?'image/jpeg':'video/mp4')
+    assert.deepEqual(Buffer.from(await file.arrayBuffer()),bytes)
+    assert.equal(body.has('access_token'),false)
+  }
+})
+test('invalid attachments and disabled or unavailable publication settings do not write', async()=>{
+  const calls=[]
+  const fetcher=async(_,opt)=>{calls.push(opt.method);return Response.json(profile)}
+  const image=Buffer.from('fixture')
+  for(const attachment of [{image,video:image},{image:Buffer.alloc(0)},{video:'invalid'}]){
+    await assert.rejects(publishPage({...post,...attachment,fetcher}),safe('invalid'))
+  }
+  assert.equal(calls.length,0)
+  for(const allowPublish of [async()=>false,async()=>{throw Error(token)}]){
+    await assert.rejects(publishPage({...post,image,fetcher,allowPublish}),safe('held'))
+  }
+  assert.deepEqual(calls,['GET','GET'])
+})
+test('an ambiguous media POST never falls back to a second write',async()=>{
+  for(const media of ['image','video']){
+    const calls=[]
+    const fetcher=async(_,opt)=>{
+      calls.push(opt.method)
+      if(opt.method==='GET')return Response.json(profile)
+      throw Error(token)
+    }
+    await assert.rejects(publishPage({...post,[media]:Buffer.from('fixture'),fetcher}),safe('ambiguous'))
+    assert.deepEqual(calls,['GET','POST'])
+  }
+})

@@ -1,3 +1,4 @@
+import {studioAction} from '../desk/studio.mjs';
 import {randomBytes,scryptSync,createHash} from 'node:crypto';
 import {equal,store,mac,update} from '../desk/store.mjs';
 import {summary,deviceId,pushKeys} from '../desk/monitor.mjs';
@@ -17,7 +18,7 @@ function throttle(req){
 }
 const sha=v=>createHash('sha256').update(v).digest('hex');
 const pass=(v,salt)=>scryptSync(v,salt,32,{N:16384,r:8,p:1}).toString('base64url');
-function isLoggedIn(req,cfg){
+export function isLoggedIn(req,cfg){
   if(!cfg.login)return false;
   const [until,sig]=((req.headers.cookie||'').split(';').map(c=>c.trim()).find(c=>c.startsWith(base+'='))||'').slice(base.length+1).split('.');
   return Number(until)>Date.now()&&equal(sig,mac('session',until+cfg.login.salt));
@@ -53,6 +54,7 @@ export default async function handler(req,res){
       return login(res,cfg);
     }
     if(!auth)return res.status(401).json({setup:!cfg.login,error:'Sign in to view the desk.'});
+    if(b.action==='studio')return res.json(await studioAction(b,cfg));
     if(b.action==='read'){
       const st=(await store.read('feed')).val||{};
       return res.json({...summary(st,cfg),publicKey:pushKeys().publicKey,items:st.items||[],posts:st.posts?.slice(0,45)||[],done:cfg.done||[],deviceIds:cfg.devices?.map(x=>x.id)||[]});

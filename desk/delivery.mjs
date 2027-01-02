@@ -2,6 +2,7 @@ import { ECDH } from 'node:crypto';
 import webPush from 'web-push';
 
 const graph = 'https://graph.facebook.com/v27.0';
+const graphVideo = 'https://graph-video.facebook.com/v27.0';
 const pageId = /^[1-9][0-9]{0,24}$/;
 const fail = (code, message, statusCode) => Object.assign(new Error(message), {
   code, ...(Number.isInteger(statusCode) ? { statusCode } : {})
@@ -11,16 +12,17 @@ const pageError = () => fail('page', 'The selected profile is not the expected N
 const uncertain = () => fail('ambiguous', 'Publication is unconfirmed. Check the Page before taking further action.');
 
 // Never put a token in a URL or propagate a vendor error, body, or request object.
-async function meta(fetcher, token, path, message) {
+async function meta(fetcher, token, path, body, video = false) {
   if (typeof token !== 'string' || !/^[!-~]{1,8192}$/.test(token)) throw authError();
-  const writing = message !== undefined;
+  const writing = body !== undefined;
   let status, data;
   try {
-    const response = await fetcher(graph + path, {
+    const response = await fetcher((video ? graphVideo : graph) + path, {
       method: writing ? 'POST' : 'GET',
       headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
-      ...(writing ? { body: new URLSearchParams({ message }) } : {}),
-      signal: AbortSignal.timeout(6500), redirect: 'error', cache: 'no-store'
+      ...(writing ? { body } : {}),
+      signal: AbortSignal.timeout(video ? 45000 : body instanceof FormData ? 12000 : 6500),
+      redirect: 'error', cache: 'no-store'
     });
     status = response.status;
     data = await response.json();
@@ -52,13 +54,31 @@ export async function verifyPage(token, { fetcher = fetch } = {}) {
   return { id: info.id, name: info.name.trim().replace(/\s+/g, ' ') };
 }
 
-export async function publishPage({ id, token, message, fetcher = fetch }) {
+export async function publishPage({ id, token, message, image, video, fetcher = fetch, allowPublish }) {
   if (typeof id !== 'string' || !pageId.test(id) || typeof message !== 'string' ||
       !message.trim() || message.length > 60000) throw fail('invalid', 'Invalid Page ID or empty or oversized post.');
+  const photo = image != null, clip = video != null;
+  if ((photo && clip) || (photo && (!Buffer.isBuffer(image) || !image.length || image.length > 10000000)) ||
+      (clip && (!Buffer.isBuffer(video) || !video.length))) throw fail('invalid', 'Choose one JPEG or MP4 attachment.');
+  let body = new URLSearchParams({ message }), edge = 'feed';
+  if (photo || clip) {
+    edge = photo ? 'photos' : 'videos';
+    body = new FormData();
+    body.set(photo ? 'caption' : 'description', message);
+    body.set('published', 'true');
+    body.set('source', new Blob([photo ? image : video], { type: photo ? 'image/jpeg' : 'video/mp4' }),
+      photo ? 'newbern29.jpg' : 'newbern29.mp4');
+  }
   const page = await verifyPage(token, { fetcher });
   if (page.id !== id) throw pageError();
-  const result = await meta(fetcher, token, '/' + id + '/feed', message);
-  const post = result?.id;
+  if (allowPublish !== undefined) {
+    let approved = false;
+    try { approved = (await allowPublish()) === true; } catch { /* Fail closed before writing. */ }
+    if (!approved) throw fail('held', 'Publishing was paused or the approval expired.');
+  }
+  // A lost upload response is ambiguous. Never retry as a text post here.
+  const result = await meta(fetcher, token, '/' + id + '/' + edge, body, clip);
+  const post = photo ? result.post_id ?? result.id : result.id;
   if (typeof post !== 'string' || !/^(?:[1-9]\d{0,24}_)?[1-9]\d{0,29}$/.test(post) ||
       (post.includes('_') && !post.startsWith(id + '_'))) throw uncertain();
   return post;

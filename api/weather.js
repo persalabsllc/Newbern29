@@ -3,8 +3,8 @@ const forecastURL = 'https://api.weather.gov/gridpoints/MHX/45,74/forecast';
 const source = 'National Weather Service';
 const localDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' });
 
-async function read(url) {
-  const response = await fetch(url, {
+async function read(url,fetcher) {
+  const response = await fetcher(url, {
     headers: { 'User-Agent': 'New Bern 29 TV (https://newbern29.com)' },
     signal: AbortSignal.timeout(4000)
   });
@@ -12,8 +12,8 @@ async function read(url) {
   return url.endsWith('.xml') ? response.text() : response.json();
 }
 
-function fresh(time, maxHours) {
-  const age = Date.now() - Date.parse(time);
+function fresh(time, maxHours, now) {
+  const age = now - Date.parse(time);
   return age >= -300000 && age <= maxHours * 3600000;
 }
 
@@ -33,10 +33,10 @@ function icon(condition, night) {
   return 'cloud';
 }
 
-async function observation(backup) {
+async function observation(backup, now, fetcher) {
   let time, temp, condition, night, wind, humidity;
   if (backup) {
-    const xml = await read('https://forecast.weather.gov/xml/current_obs/KEWN.xml');
+    const xml = await read('https://forecast.weather.gov/xml/current_obs/KEWN.xml',fetcher);
     const field = key => xml.match(new RegExp(`<${key}>([^<]*)</${key}>`))?.[1] || '';
     if (field('station_id') !== 'KEWN') return null;
     time = field('observation_time_rfc822');
@@ -46,7 +46,7 @@ async function observation(backup) {
     condition = field('weather');
     night = field('icon_url_name').startsWith('n');
   } else {
-    const { properties: p } = await read('https://api.weather.gov/stations/KEWN/observations/latest');
+    const { properties: p } = await read('https://api.weather.gov/stations/KEWN/observations/latest',fetcher);
     time = p.timestamp;
     const celsius = p.temperature?.value;
     if (!Number.isFinite(celsius)) return null;
@@ -57,34 +57,38 @@ async function observation(backup) {
     condition = p.textDescription;
     night = p.icon?.includes('/night/');
   }
-  if (temp === null || !fresh(time, 2)) return null;
+  if (temp === null || !fresh(time, 2, now)) return null;
   if (!condition || /^(null|unknown|n\/a)$/i.test(condition)) condition = '';
   return { temp, condition, icon: icon(condition, night), wind, humidity, time: new Date(time).toISOString(), source };
 }
 
-async function forecast(backup) {
-  let periods;
+async function forecast(backup, now, fetcher) {
+  let periods, updated;
   if (backup) {
     const { time, data, creationDate } = await read(
-      'https://forecast.weather.gov/MapClick.php?lat=35.1085&lon=-77.0441&FcstType=json'
+      'https://forecast.weather.gov/MapClick.php?lat=35.1085&lon=-77.0441&FcstType=json',fetcher
     );
-    if (!fresh(creationDate, 24)) return null;
+    if (!fresh(creationDate, 24, now)) return null;
+    updated = Date.parse(creationDate);
     periods = time.startValidTime.map((startTime, i) => ({
       startTime, isDaytime: time.tempLabel[i] === 'High',
       temperature: data.temperature[i], shortForecast: data.weather[i],
       probabilityOfPrecipitation: { value: data.pop?.[i] }
     }));
   } else {
-    const { properties: p } = await read(forecastURL);
-    if (!fresh(p.updateTime, 24) || p.units !== 'us') return null;
+    const { properties: p } = await read(forecastURL,fetcher);
+    if (!fresh(p.updateTime, 24, now) || p.units !== 'us') return null;
+    updated = Date.parse(p.updateTime);
     periods = p.periods;
   }
 
-  const today = localDay.format();
+  const today = localDay.format(now);
   const days = new Map();
   for (const period of periods) {
-    // NWS timestamps already include the Eastern offset. Pair each day with its following night.
-    const date = period.startTime.slice(0, 10);
+    // Pair each Eastern day with the night starting that evening, including UTC inputs.
+    const start = Date.parse(period.startTime);
+    if (!Number.isFinite(start) || (period.temperatureUnit && period.temperatureUnit !== 'F')) continue;
+    const date = localDay.format(start);
     const temp = rounded(period.temperature);
     if (date < today || temp === null || !period.shortForecast) continue;
     const day = days.get(date) || { date, high: null, low: null };
@@ -96,12 +100,17 @@ async function forecast(backup) {
     }
     days.set(date, day);
   }
-  return days.size ? [...days.values()].slice(0, 5) : null;
+  return days.size ? {days:[...days.values()].slice(0,5),updated} : null;
 }
 
 // Keep observations and forecasts independent so either can survive an upstream outage.
-async function withBackup(load) {
-  return await load(false).catch(() => null) ?? load(true).catch(() => null);
+async function withBackup(load, now, fetcher) {
+  return await load(false, now, fetcher).catch(() => null) ?? load(true, now, fetcher).catch(() => null);
+}
+
+export async function getWeather({now=Date.now(),fetcher=fetch}={}) {
+  const [current, outlook] = await Promise.all([withBackup(observation,now,fetcher),withBackup(forecast,now,fetcher)]);
+  return {current,days:outlook?.days||[],updated:outlook?.updated||null};
 }
 
 export default async function handler(req, res) {
@@ -109,9 +118,9 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'GET, HEAD');
     return res.status(405).end();
   }
-  const [current, days] = await Promise.all([withBackup(observation), withBackup(forecast)]);
-  const available = current || days;
-  const ttl = current && days ? 300 : 60;
+  const {current,days} = await getWeather();
+  const available = current || days.length;
+  const ttl = current && days.length ? 300 : 60;
   res.setHeader('Cache-Control', `public, max-age=30, s-maxage=${ttl}, stale-while-revalidate=60`);
   return res.status(available ? 200 : 503).json({ current, days: days || [], source: available ? source : null });
 }

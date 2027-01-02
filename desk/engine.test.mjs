@@ -94,3 +94,33 @@ test('a delayed feed immediately holds publication and does not repeatedly page 
  }
  assert.equal(run(st,[],cfg,now+13*60000).alerts.length,1)
 });
+
+test('the traffic dispatch supplies verified fields to the graphic and falls back before any upload only',async()=>{
+ for(const failed of [false,true]){
+  const db=dbMock();db.data.settings.devices=[];
+  const item={...report,lat:35.11,lon:-77.04}, calls=[],image=Buffer.from('jpeg fixture');
+  let fields;
+  const render=async input=>{fields=input;if(failed)throw Error('missing fonts');return image};
+  const send=async data=>{calls.push(data);return '123_987'};
+  await scan({db,definitions:[{...source,run:async()=>[item]}],render,verify:async()=>true,send});
+  assert.equal(fields.road,item.road);
+  assert.equal(fields.at,Date.parse(item.at));
+  assert.equal(fields.lat,item.lat);
+  assert.equal(fields.lon,item.lon);
+  assert.equal(fields.source,'NCDOT / DriveNC');
+  assert.equal('body' in fields,false);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].image,failed?undefined:image);
+  assert.equal(calls[0].message,draft(item));
+  assert.equal(db.data.feed.posts[0].status,'sent');
+  assert.equal(db.data.feed.posts[0].media,failed?'text':'image');
+ }
+});
+test('pausing the Page while a graphic renders prevents publication',async()=>{
+ const db=dbMock();db.data.settings.devices=[];
+ let sent=0;
+ const render=async()=>{db.data.settings.facebook.enabled=false;return Buffer.from('jpeg fixture')};
+ await scan({db,definitions:[{...source,run:async()=>[report]}],render,verify:async()=>true,send:async()=>sent++});
+ assert.equal(sent,0);
+ assert.equal(db.data.feed.posts[0].status,'held');
+});

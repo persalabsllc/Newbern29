@@ -69,7 +69,7 @@ function make(id,label,url,interval,parse){
      const title=clean(row.title).slice(0,177),key=row.id||row.url||title
      if(!title||seen.has(key))continue
      seen.add(key)
-     out.push({id:digest(key),title,body:clean(row.body).slice(0,300),url:row.url||url,at:iso(row.at),priority:row.priority||'today'})
+     out.push({id:digest(key),title,body:clean(row.body).slice(0,300),url:row.url||url,at:iso(row.at),priority:row.priority||'today',...(id==='nws'?{expires:row.expires}:{})})
    }
    return out.slice(0,24)
  }
@@ -122,7 +122,8 @@ function nws(body,now){
    if(!codes.some(x=>['NCC049','NCZ193','NCZ194'].includes(x))&&!/\bCraven\b/i.test(p.areaDesc||''))continue
    const priority=['Extreme','Severe'].includes(p.severity)||/warning|emergency/i.test(p.event)?'breaking':'urgent'
    const link=sameSite(p['@id']||p.id||'','https://api.weather.gov/alerts/active?zone=NCC049,NCZ193,NCZ194')
-   result.push({id:p.id||p['@id']||p.event+p.sent,title:p.headline||p.event,body:(p.instruction||p.description||p.areaDesc),at:p.sent,priority,url:link})
+   const expires=iso(Math.min(Date.parse(p.expires),p.ends?Date.parse(p.ends):Infinity))
+   result.push({id:p.id||p['@id']||p.event+p.sent,title:p.headline||p.event,body:(p.instruction||p.description||p.areaDesc),at:p.sent,priority,url:link,expires})
  }
  return result
 }

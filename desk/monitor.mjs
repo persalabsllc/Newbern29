@@ -25,16 +25,34 @@ async function finishPost(db,id,result){
     return state;
   },db);
 }
-async function deliver(db,cfg,{id,item,post},verify,send){
+async function renderTrafficCard(data) {
+  // Leave the monitor and text delivery available even if the graphics runtime cannot load.
+  const {renderGraphic}=await import('./graphics.mjs');
+  return renderGraphic(data);
+}
+async function deliver(db,cfg,{id,item,post},verify,send,render){
   const end=result=>finishPost(db,id,result);
   if(!canPost(item,Date.now())||!await verify(item))return end({status:'held',note:'The latest DriveNC details could not be confirmed.'});
-  const fb=(await db.read('settings')).val?.facebook;
-  if(!fb?.enabled || fb.since!==cfg.facebook.since || fb.id!==cfg.facebook.id)return end({status:'held',note:'Publishing was paused or changed.'});
+  let image;
+  try {
+    const {kind,road,direction,location,closed,lat,lon,at}=item;
+    const card=await render({kind,road,direction,location,closed,lat,lon,at:Date.parse(at),source:'NCDOT / DriveNC'});
+    if(Buffer.isBuffer(card)&&card.length&&card.length<=10000000)image=card;
+  } catch { /* Only a pre-upload render failure can fall back to one text post. */ }
+  const fb=cfg.facebook;
+  const allowPublish=async()=>{
+    const current=(await db.read('settings')).val?.facebook;
+    return current?.enabled===true && current.since===fb.since && current.id===fb.id &&
+      current.token===fb.token && canPost(item,Date.now());
+  };
+  const held={status:'held',note:'Publishing was paused, changed or the notice expired.'};
+  if(!await allowPublish())return end(held);
   if(!await db.claim(id))return end({status:'check',note:'Could not confirm an exclusive post. Check the Page.'});
   let postId;
   try{
-    postId=await send({id:fb.id,token:fb.token,message:post.message});
+    postId=await send({id:fb.id,token:fb.token,message:post.message,image,allowPublish});
   }catch(e){
+    if(e.code==='held')return end(held);
     const auth=['auth','page'].includes(e.code);
     if(auth)await update('settings',c=>{
       if(c.facebook?.since===fb.since)Object.assign(c.facebook,{enabled:false,error:'Reconnect the station Page.'});
@@ -42,7 +60,8 @@ async function deliver(db,cfg,{id,item,post},verify,send){
     },db);
     return end({status:e.code==='ambiguous'?'check':'failed',note:auth?'Facebook access needs attention. Posting paused.':'Facebook delivery unconfirmed. Check the Page before posting manually.'});
   }
-  return end({status:'sent',postId,sent:Date.now()});
+  return end({status:'sent',postId,sent:Date.now(),media:image?'image':'text',
+    ...(!image?{note:'Posted as text because the graphic was unavailable.'}:{})});
 }
 async function pushBatch(db,devices,batch,notify){
   const dead=[],outcomes=[],keys=pushKeys();
@@ -96,7 +115,7 @@ async function checkConnection(db,fb,now,check){
     return state;
   },db);
 }
-export async function scan({db=store,definitions=feeds,now=Date.now(),notify=sendPush,send=publishPage,verify=verifyTraffic,checkPage=verifyPage}={}){
+export async function scan({db=store,definitions=feeds,now=Date.now(),notify=sendPush,send=publishPage,verify=verifyTraffic,checkPage=verifyPage,render=renderTrafficCard}={}){
   const [snap,cf]=await Promise.all([db.read('feed'),db.read('settings')]);
   const st=snap.val||{},cfg=cf.val||{};
   if(st.last&&now-st.last<38000)return {skipped:true};
@@ -118,7 +137,7 @@ export async function scan({db=store,definitions=feeds,now=Date.now(),notify=sen
     st.pushes.push({id:'post-'+p.id,title:'Check Facebook · '+p.title,body:p.note,tries:0,until:now+900000,priority:'urgent'});
   }
   await db.write('feed',st,snap.etag);
-  const jobs=pending.map(p=>deliver(db,cfg,p,verify,send));
+  const jobs=pending.map(p=>deliver(db,cfg,p,verify,send,render));
   if(st.pushes.length&&cfg.devices?.length)jobs.push(pushBatch(db,cfg.devices,st.pushes,notify));
   const pc=st.pageCheck;
   if(!pending.length&&cfg.facebook?.enabled&&(db===store||checkPage!==verifyPage)&&

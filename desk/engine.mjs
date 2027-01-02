@@ -72,7 +72,8 @@ export function merge(st,results,now,cfg){
       const first=!seen&&!initial;
       const out={id,source:s.id,label:s.label,title,body,priority,url:safeLink(x.url,s.url),at:at||null,
         found:seen?.found||now,changed:changed?now:seen?.changed||0,base:initial||!!seen?.base,
-        ...(road?{draft:canPost(x,now)?draft(x):"",hold:seen?.hold||x.reviewReason,kind:x.kind,active:x.active,start:x.start,end:x.end,upstreamAt:x.upstreamAt}: {})};
+        ...(s.id==='nws'?{expires:x.expires}:{}),
+        ...(road?{lat:x.lat,lon:x.lon,road:x.road,direction:x.direction,location:x.location,closed:x.closed,auto:canPost(x,now),lanes:x.lanes,draft:canPost(x,now)?draft(x):"",hold:seen?.hold||x.reviewReason,kind:x.kind,active:x.active,start:x.start,end:x.end,upstreamAt:x.upstreamAt}: {})};
       const prev=st.items.find(y=>y.id===id);
       const info=st.seen[id]={...seen,last:now,found:out.found,changed:out.changed,sig:signature,base:out.base};
       if(!prev||changed||prev.at!==out.at||road){
