@@ -78,6 +78,7 @@ const coverage = onWatch => `<section id="coverage" aria-labelledby="coverage-he
   </dialog>
 </section>`;
 
+const slogan = 'Everything New Bern.';
 const home = `<section class="hero" aria-label="New Bern 29 TV">
   <div class="stage" aria-hidden="true">
     <div class="atlas">
@@ -90,7 +91,7 @@ const home = `<section class="hero" aria-label="New Bern 29 TV">
   <div class="wrap slide-inner">
     <div class="slide-content">
       <span class="eyebrow">${icon('broadcast')}${streaming?'Watch online':'Broadcast coming soon'}</span>
-      <h1 aria-label="Two rivers. One hometown."><span>Two rivers<b>.</b></span> <span>One hometown<b>.</b></span></h1>
+      <h1 aria-label="${slogan}"><span>Everything</span> <span>New Bern<b>.</b></span></h1>
       <p>Local news, weather and community stories from New Bern and eastern North Carolina.</p>
       <div class="hero-actions">
         <a class="button red" href="${streaming?'/watch':'/on-demand'}">${icon('play')}${streaming?'Watch Live':'On Demand'}</a>
@@ -138,7 +139,7 @@ const frontNews = `<div class="wrap section columns">
 
 const pages = {
   ...vod.pages,
-  '/':['New Bern 29 TV | Eastern North Carolina','Watch New Bern 29 shows on demand. Check the TV guide, local weather, civic announcements and community calendar.',home+vod.front+frontNews+weather+coverage(false)],
+  '/':[`New Bern 29 TV | ${slogan}`,'Watch New Bern 29 shows on demand. Check the TV guide, local weather, civic announcements and community calendar.',home+vod.front+frontNews+weather+coverage(false)],
   '/tv-guide':['TV Guide','Check Channel 29 listings for the next seven days.',
     banner('TV Guide','Channel 29.1 · All times Eastern')+
     `<section class="wrap section"><div id="guide"></div><noscript>Enable JavaScript to see the seven-day schedule.</noscript></section>`],
@@ -239,7 +240,7 @@ function documentHTML(route,[title,description,body,art]) {
   <link rel="icon" href="/favicon.svg?v=gloss" type="image/svg+xml">
   <link rel="preload" href="/assets/inter-700.woff" as="font" type="font/woff" crossorigin>
   ${route === '/' ? '<link rel="preload" href="/assets/two-rivers.webp" as="image" fetchpriority="high">' : ''}
-  <link rel="stylesheet" href="/style.css?v=shows">
+  <link rel="stylesheet" href="/style.css?v=everything">
   ${art || route==='/'?`<link rel="stylesheet" href="/on-demand.css?v=share">
   <script type="module" src="/share.js"></script>`:''}
   <script src="/main.js?v=gloss" type="module"></script>
