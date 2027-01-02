@@ -8,6 +8,8 @@ import {applicationHref,fileNumber,noticePage} from './fcc.mjs';
 const symbols = await readFile('symbols.svg','utf8');
 const data = JSON.parse(await readFile('public/programs.json','utf8'));
 const streaming = !!data.streamUrl;
+const newsroom = 'newsroom@newbern29.com';
+const newsroomLink = `<a href="mailto:${newsroom}">${newsroom}</a>`;
 
 const icon = key => `<svg class="icon" aria-hidden="true"><use href="#${key}"/></svg>`;
 const sections = {'/today':'Today','/on-demand':'On Demand','/tv-guide':'TV Guide','/weather':'Weather','/community':'Community','/about':'About 29'};
@@ -205,6 +207,16 @@ const pages = {
       <p>The application proposes RF channel 11 for the broadcast signal. We plan to use 29.1 as the channel number viewers would select on their TVs. We’ll confirm tuning details before launch.</p>
       <p>For formal public notices, see <a href="/fcc-applications">FCC Applications</a>.</p>
     </section>`],
+  '/contact':['Contact Us','Email the New Bern 29 TV newsroom with news tips, community events, questions or corrections.',
+    banner('Contact Us','Reach the New Bern 29 TV newsroom with a story idea, community event, question or correction.')+
+    `<section class="wrap section info about">
+      <div class="title-row"><h2>Email the newsroom</h2></div>
+      <p><strong>${newsroomLink}</strong></p>
+      <p>For a news tip, tell us what happened, where and when. If you’re requesting a correction, please include a link to the story or the date it aired.</p>
+      <h3>Have photos or video?</h3>
+      <p>Send files directly to our newsroom. You can choose whether to include your contact information and give us permission to use your footage.</p>
+      <a class="button dark" href="/upload">${icon('upload')}Send Photos &amp; Videos</a>
+    </section>`],
   '/about':['About New Bern 29','Local television for New Bern and Eastern North Carolina.',
     banner('About New Bern 29','Local television for New Bern and Eastern North Carolina.')+
     `<section class="wrap section info about">
@@ -212,6 +224,7 @@ const pages = {
       <p>New Bern 29 TV is a local television station in development for New Bern and the communities along the Neuse and Trent rivers. Our plans include local news, weather reports, and coverage of community events.</p>
       <p>While we prepare to broadcast, you can follow <a href="/local">city and county updates</a>, see the <a href="/weather">New Bern forecast</a>, and find events on the <a href="/community">community calendar</a>.</p>
       <p>Read our <a href="/public-notice">construction permit application</a>. We’ll announce the over-the-air launch and confirmed channel details on our viewing page.</p>
+      <p>Have a story idea or a question? <a href="/contact">Contact our newsroom</a>.</p>
       <a class="button dark" href="/watch">${icon('tv')}How to Watch</a>
       <details><summary>Sources and imagery</summary>
         <p>City and county headlines link to the original public notices. Event listings come from Visit New Bern. The National Weather Service provides observations and forecasts. The maps use U.S. Census Bureau 2025 TIGER/Line roads, water features and places. The coverage estimate uses the station’s proposed 600-watt facility in Bridgeton. The waterfront illustration on our viewing page was generated with AI.</p>
@@ -244,7 +257,7 @@ function documentHTML(route,[title,description,body,art]) {
   <link rel="icon" href="/favicon.svg?v=gloss" type="image/svg+xml">
   <link rel="preload" href="/assets/inter-700.woff" as="font" type="font/woff" crossorigin>
   ${route === '/' ? '<link rel="preload" href="/assets/two-rivers.webp" as="image" fetchpriority="high">' : ''}
-  <link rel="stylesheet" href="/style.css?v=upload">
+  <link rel="stylesheet" href="/style.css?v=contact">
   ${route==='/upload'?'<link rel="stylesheet" href="/upload.css"><script type="module" src="/upload.js"></script>':''}
   ${art || route==='/'?`<link rel="stylesheet" href="/on-demand.css?v=share">
   <script type="module" src="/share.js"></script>`:''}
@@ -290,8 +303,12 @@ function documentHTML(route,[title,description,body,art]) {
       <a href="/upload">Send Photos &amp; Videos</a>
       <a href="/local">Local Updates</a>
       <a href="/about">About 29</a>
+      <a href="/contact">Contact Us</a>
       <a href="/fcc-applications">FCC Applications</a>
-      <span>© ${new Date().getFullYear()} New Bern 29 TV</span>
+      <div class="newsroom-line">
+        ${newsroomLink}
+        <span>© ${new Date().getFullYear()} New Bern 29 TV</span>
+      </div>
     </div>
   </footer>
 </body>

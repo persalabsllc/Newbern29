@@ -711,3 +711,6 @@ nav#navigation .upload-link{color:#104992;gap:6px}
   .upload-link .icon{margin-right:8px}
   .send-banner .wrap{flex-direction:column;align-items:flex-start}
 }
+footer .newsroom-line{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding-top:18px;margin-top:6px;border-top:1px solid #304562}
+footer .newsroom-line a{width:auto;margin:0;font-weight:700;color:#fff}
+footer .newsroom-line span{width:auto}
