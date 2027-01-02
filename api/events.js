@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 // Visit New Bern publishes its machine-readable Schema.org event list as JSON-LD.
 // Only send listing facts and a link back to the calendar, never images or copy.
 const url = 'https://visitnewbern.com/event-calendar/';
@@ -39,13 +40,32 @@ export function upcoming(html, now = Date.now()) {
 
     const start = Date.parse(item.startDate);
     if (!Number.isFinite(start) || start < now || !/(Z|[+-]\d{2}:\d{2})$/.test(item.startDate)) continue;
-    const end = Date.parse(item.endDate);
+    const end = /(?:Z|[+-]\d{2}:\d{2})$/.test(item.endDate||'') ? Date.parse(item.endDate) : NaN;
+    const stamp = new Date(start).toISOString();
+    // The guide uses this same key. Recurring events get separate station URLs.
+    const id = createHash('sha256').update(JSON.stringify([link,stamp])).digest('hex').slice(0,20);
+    const host = clean(item.organizer?.name);
+    const address = clean(item.location?.address?.streetAddress);
+    const publicField = (s,limit)=>s.length<=limit&&!/[<>@]|https?:|www\.|\b(?:private|residence|undisclosed)\b/i.test(s)?s:'';
+    const organizer = publicField(host,100);
+    const street = place && !/\b(?:private|residence|home|online|virtual)\b/i.test(title+' '+place) ? publicField(address,145):'';
     events.set(link + start, {
-      title, venue, url:link, start:new Date(start).toISOString(), end:end > start ? new Date(end).toISOString() : null,
+      id,title, venue, organizer,street, url:link, start:stamp, end:end > start ? new Date(end).toISOString() : null,
       date:localDate.format(start), time:localTime.format(start)
     });
   }
   return [...events.values()].sort((a,b) => a.start.localeCompare(b.start));
+}
+
+export async function listEvents({fetcher=fetch,now=Date.now()}={}) {
+  const response = await fetcher(url, {
+    headers: {'User-Agent':'New Bern 29 TV (https://newbern29.com)'},
+    signal: AbortSignal.timeout(7000)
+  });
+  if(!response.ok||+response.headers?.get('content-length')>1800000)throw Error('Calendar unavailable');
+  const html=await response.text();
+  if(html.length>1800000)throw Error('Calendar unavailable');
+  return upcoming(html,now);
 }
 
 export default async function handler(req,res) {
@@ -54,13 +74,8 @@ export default async function handler(req,res) {
     return res.status(405).end();
   }
   try {
-    const response = await fetch(url, {
-      headers: {'User-Agent':'New Bern 29 TV (https://newbern29.com)'},
-      signal: AbortSignal.timeout(7000)
-    });
-    if (!response.ok) throw new Error('Calendar unavailable');
-    const events = upcoming(await response.text());
-    res.setHeader('Cache-Control','public, max-age=60, s-maxage=900, stale-while-revalidate=300');
+    const events = await listEvents();
+    res.setHeader('Cache-Control','public, max-age=30, s-maxage=300, stale-while-revalidate=60');
     return res.status(200).json({source,url,events});
   } catch {
     res.setHeader('Cache-Control','no-store');

@@ -1,4 +1,9 @@
 const one = selector => document.querySelector(selector);
+if (one('#radar')) import('./local-weather.js').catch(()=>{
+  const note=document.createElement('p');
+  note.textContent='Radar and local alerts could not load. Check the National Weather Service for updates.';
+  one('#radar').append(note);
+});
 const timeZone = 'America/New_York';
 const dayFormat = new Intl.DateTimeFormat('en-US',{weekday:'short',timeZone});
 const timeFormat = new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone,timeZoneName:'short'});
@@ -66,8 +71,9 @@ function render({current,days}) {
   }
   if (!forecast.children.length) {
     const fallback = part('p','Forecast temporarily unavailable. ');
-    const link = one('.attribution a').cloneNode(true);
-    link.textContent = 'Check the National Weather Service';
+    const link = document.createElement('a');
+    link.href=one('#radar')?'#hourly':'/weather';
+    link.textContent=one('#radar')?'Check the hourly outlook':'Open local weather';
     fallback.append(link);
     forecast.append(fallback);
   }

@@ -1,5 +1,5 @@
 import { enableMap } from './coverage.js';
-import { refreshWeather } from './weather.js';
+import { refreshWeather } from './weather.js?v=local';
 
 const one = selector => document.querySelector(selector);
 
@@ -34,13 +34,13 @@ function el(tag, text='', className='') {
   return Object.assign(document.createElement(tag),{textContent:text,className});
 }
 function arrow() {
-  const i = el('span','↗','ext');
+  const i = el('span','→','ext');
   i.setAttribute('aria-hidden','true');
   return i;
 }
 function notice(container, text, url, title) {
   const p = el('p',text + ' ','pending');
-  if (url) p.append(Object.assign(el('a',title),{href:url}));
+  if (url) p.append(Object.assign(el('a',title),{href:url,...(url.startsWith('https:')?{target:'_blank',rel:'noopener noreferrer'}:{})}));
   container.replaceChildren(p);
 }
 async function request(path) {
@@ -57,8 +57,8 @@ function announcements(container,items,url,label) {
   const rows = items.map(item => {
     const a = el('a','','news-row');
     const info = el('span');
-    a.href = item.url;
-    info.append(el('small',item.date ? 'Craven County  ·  '+longDate.format(new Date(item.date)) : 'City of New Bern'));
+    a.href = '/news/'+encodeURIComponent(item.id);
+    info.append(el('small',item.source+(item.date?'  ·  '+longDate.format(new Date(item.date)):'')));
     info.append(el('strong',item.title));
     a.append(info,arrow());
     return a;
@@ -81,11 +81,11 @@ const stamp = date => new Date(date).toISOString().replace(/[-:]/g,'').split('.'
 const escapeICS = value => value.replaceAll('\\','\\\\').replace(/\r?\n/g,'\\n').replace(/([,;])/g,'\\$1');
 function saveDate(event) {
   const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//New Bern 29//Community Calendar//EN',
-    'BEGIN:VEVENT','UID:'+event.url.split('/e/')[1].replaceAll('/','')+'-'+stamp(event.start)+'@newbern29.com',
+    'BEGIN:VEVENT','UID:'+event.id+'@newbern29.com',
     'DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(event.start)];
   if (event.end) lines.push('DTEND:'+stamp(event.end));
-  lines.push('SUMMARY:'+escapeICS(event.title),'LOCATION:'+escapeICS(event.venue),'URL:'+event.url,
-    'DESCRIPTION:'+escapeICS(event.url),'END:VEVENT','END:VCALENDAR','');
+  lines.push('SUMMARY:'+escapeICS(event.title),'LOCATION:'+escapeICS(event.venue),'URL:https://newbern29.com/events/'+event.id,
+    'DESCRIPTION:https://newbern29.com/events/'+event.id,'END:VEVENT','END:VCALENDAR','');
   const href = URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}));
   const a = document.createElement('a');
   a.href = href;
@@ -97,7 +97,7 @@ function saveDate(event) {
 function eventRow(event, full) {
   const row = el('div','','event-row');
   const eventLink = el('a');
-  eventLink.href = event.url;
+  eventLink.href = '/events/'+event.id;
   const date = el('time');
   date.dateTime = event.start;
   const [m,d] = shortDate.format(new Date(event.start)).split(' ');

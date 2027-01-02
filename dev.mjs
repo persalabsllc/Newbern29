@@ -9,8 +9,12 @@ const root = resolve('dist');
 const {headers} = JSON.parse(await readFile('vercel.json'));
 createServer(async (req,res) => {
   for (const {key,value} of headers[0].headers) res.setHeader(key,value);
-  const path = new URL(req.url,'http://localhost').pathname;
-  if (['/api/weather','/api/local','/api/events','/api/upload'].includes(path)) {
+  const u = new URL(req.url,'http://localhost');
+  req.query=Object.fromEntries(u.searchParams);
+  let path=u.pathname;
+  const story=path.match(/^\/(news|events|traffic|notices)\/([^/]+)$/);
+  if(story){req.query={section:story[1],id:story[2]};path='/api/reader'}
+  if (['/api/today','/api/weather','/api/local','/api/events','/api/upload','/api/radar','/api/reader'].includes(path)) {
     const {default:handler} = await import('.'+path+'.js');
     res.status = code => {res.statusCode=code;return res;};
     res.json = data => {res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data));};

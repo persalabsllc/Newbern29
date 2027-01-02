@@ -1,3 +1,4 @@
+import {jamesCity,feature} from './desk/guide.mjs';
 import {readFile,writeFile,rm,cp,copyFile,mkdir} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import sharp from 'sharp';
@@ -109,10 +110,7 @@ const home = `<section class="hero" aria-label="New Bern 29 TV">
   ${menu.map(([image,title,caption,href])=>`<a href="${href}"><i>${icon(image)}</i><span><small>${caption}</small><strong>${title}</strong></span>${icon('chev')}</a>`).join('')}
 </div></nav>`;
 
-const eventsURL = 'https://visitnewbern.com/event-calendar/';
-const cityURL = 'https://www.newbernnc.gov/newslist.php';
-const countyURL = 'https://www.cravencountync.gov/CivicAlerts.aspx';
-const radar = 'https://radar.weather.gov/station/KMHX/standard';
+const radar = '/weather#radar';
 const weather = `<section id="weather">
   <div class="wrap section">
     <div class="title-row">
@@ -124,40 +122,39 @@ const weather = `<section id="weather">
     </div>
     <div class="attribution">
       <span id="as-of">New Bern, North Carolina</span>
-      <a href="https://forecast.weather.gov/MapClick.php?lat=35.1085&amp;lon=-77.0441">National Weather Service ${icon('open')}</a>
+      <a href="/weather#alerts">Weather alerts ${icon('arrow')}</a>
     </div>
   </div>
 </section>`;
 
 const bulletin = (id,title,href,label) => `<section>
-  <div class="title-row"><h2>${title}</h2>${link(href,label)}</div>
+  <div class="title-row"><h2>${title}</h2>${href ? link(href,label) : ''}</div>
   <div class="updates" id="${id}" aria-live="polite"><p class="pending">Checking announcements…</p></div>
 </section>`;
 const eventsList = '<div class="updates" id="events" aria-live="polite"><p class="pending">Loading events…</p></div>';
 const frontNews = `<div class="wrap section columns">
   ${bulletin('headlines','Local Updates','/local','View all')}
   <section><div class="title-row"><h2>Around Town</h2>${link('/community','Full calendar')}</div>${eventsList}
-    <div class="source">Events from <a href="${eventsURL}">Visit New Bern</a></div>
+    <div class="source">Listings from Visit New Bern</div>
   </section>
 </div>`;
 
 const pages = {
   ...vod.pages,
-  '/':[`New Bern 29 TV | ${slogan}`,'Watch New Bern 29 shows on demand. Check the TV guide, local weather, civic announcements and community calendar.',home+vod.front+uploadCallout(icon)+frontNews+weather+coverage(false)],
+  '/james-city':['When will the U.S. 70 project in James City be finished?', 'Compare the original bid sheet with NCDOT’s estimate and see where the five interchanges fit into James City.',jamesCity],
+  '/':[`New Bern 29 TV | ${slogan}`,'Watch New Bern 29 shows on demand. Check the TV guide, local weather, civic announcements and community calendar.',home+vod.front+uploadCallout(icon)+frontNews+feature+weather+coverage(false)],
   '/upload':['Send Photos &amp; Videos','Share photos and videos privately with New Bern 29 TV. Contact information and rebroadcast permission are optional.',
     banner('Send photos &amp; videos','Send files privately to our team. You can leave your name and contact information blank.')+uploadPage(icon)],
   '/tv-guide':['TV Guide','Check Channel 29 listings for the next seven days.',
     banner('TV Guide','Channel 29.1 · All times Eastern')+
     `<section class="wrap section"><div id="guide"></div><noscript>Enable JavaScript to see the seven-day schedule.</noscript></section>`],
-  '/weather':['Local Weather','Current New Bern weather, five-day forecast and regional radar.',
+  '/weather':['Local Weather','New Bern weather alerts, hourly and five-day forecasts, and regional radar.',
     banner('Local Weather','Current conditions and the five-day forecast for New Bern, North Carolina.')+weather+
-    `<section class="wrap section info"><div class="title-row"><h2>Weather resources</h2></div>
-      <div class="resources">${link(radar,'Newport / Morehead City radar')}${link('https://www.weather.gov/mhx/','Eastern NC weather alerts')}${link('https://www.cravencountync.gov/AlertCenter.aspx','Craven County alerts')}</div>
-      <p>Observations come from Coastal Carolina Regional Airport (KEWN). The forecast covers downtown New Bern. For current warnings, check the National Weather Service.</p>
-    </section>`],
+    `<section class="wrap section" id="radar"><div id="alerts"></div></section>
+    <noscript><div class="wrap section info"><p>Enable JavaScript for radar and alerts, or check the <a href="https://www.weather.gov/mhx/">National Weather Service</a>.</p></div></noscript>`],
   '/local':['Local Updates','Announcements and public notices from the City of New Bern and Craven County.',
-    banner('Local Updates','Announcements from the City of New Bern and Craven County. Select a headline to read the full notice at its source.')+
-    `<div class="wrap section columns">${bulletin('city','City of New Bern',cityURL,'City news')}${bulletin('county','Craven County',countyURL,'County news')}</div>`],
+    banner('Local Updates','New Bern 29 briefs on city and county announcements. Each update includes its source.')+
+    `<div class="wrap section columns">${bulletin('city','City of New Bern')}${bulletin('county','Craven County')}</div>`+feature],
   '/community':['Community Calendar','Upcoming New Bern events and activities. Search by event and venue.',
     banner('Community Calendar','Find events around New Bern. All times Eastern.')+
     `<section class="wrap section calendar">
@@ -166,9 +163,9 @@ const pages = {
         <label>Dates<select id="period"><option value="all">All upcoming</option><option value="1">Today</option><option value="7">Next 7 days</option><option value="30">Next 30 days</option></select></label>
         <button id="clear">Clear filters</button>
       </div>
-      <div class="title-row"><h2>Upcoming Events</h2>${link(eventsURL,'Visit New Bern')}</div>
+      <div class="title-row"><h2>Upcoming Events</h2>${link('/today','Today &amp; Tomorrow')}</div>
       ${eventsList}<button id="more" hidden class="button dark">More events</button>
-      <p class="source">Listings from <a href="${eventsURL}">Visit New Bern</a>. Check with the organizer for changes before heading out.</p>
+      <p class="source">Listings from Visit New Bern. Check with the organizer for changes before heading out.</p>
     </section>`],
   '/watch':['Watch New Bern 29','Watch New Bern 29 online or learn how to tune in with an antenna.',
     banner('Watch New Bern 29',streaming?'Stream New Bern 29 online.':'Our station is preparing to launch in Eastern North Carolina.')+
@@ -227,7 +224,7 @@ const pages = {
       <p>Have a story idea or a question? <a href="/contact">Contact our newsroom</a>.</p>
       <a class="button dark" href="/watch">${icon('tv')}How to Watch</a>
       <details><summary>Sources and imagery</summary>
-        <p>City and county headlines link to the original public notices. Event listings come from Visit New Bern. The National Weather Service provides observations and forecasts. The maps use U.S. Census Bureau 2025 TIGER/Line roads, water features and places. The coverage estimate uses the station’s proposed 600-watt facility in Bridgeton. The waterfront illustration on our viewing page was generated with AI.</p>
+        <p>Local briefs draw on city and county notices. Each brief identifies its source. Event listings come from Visit New Bern. The National Weather Service provides observations and forecasts. The maps use U.S. Census Bureau 2025 TIGER/Line roads, water features and places. The coverage estimate uses the station’s proposed 600-watt facility in Bridgeton. The waterfront illustration on our viewing page was generated with AI.</p>
         <p>The $450 Tax Gap cover adapts <a href="https://commons.wikimedia.org/wiki/File:New_Bern_Municipal_Building_(City_Hall).jpg">New Bern City Hall by Tradewinds</a>. The cropped, color-graded image is available under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</p>
         <p>Craven County Rewind uses imagery by Dominick Biocchi (FEMA), Lauren Dauphin (NASA Earth Observatory), the U.S. Forest Service and Pfc. Cory D. Polom (U.S. Marine Corps via DVIDS). The helicopter photograph shows a 2011 training exercise. Use of Department of Defense imagery does not imply endorsement.</p>
       </details>
@@ -258,10 +255,14 @@ function documentHTML(route,[title,description,body,art]) {
   <link rel="preload" href="/assets/inter-700.woff" as="font" type="font/woff" crossorigin>
   ${route === '/' ? '<link rel="preload" href="/assets/two-rivers.webp" as="image" fetchpriority="high">' : ''}
   <link rel="stylesheet" href="/style.css?v=contact">
+  ${['/','/local','/reader','/james-city'].includes(route)?'<link rel="stylesheet" href="/reader.css">':''}
+  ${route==='/weather'?'<link rel="stylesheet" href="/local-weather.css">':''}
+  ${route==='/reader'||route==='/james-city'?'<script type="module" src="/reader.js"></script>':''}
+  ${route==='/james-city'?'<link rel="canonical" href="https://newbern29.com/james-city"><meta property="og:url" content="https://newbern29.com/james-city"><meta property="og:image" content="https://newbern29.com/assets/james-city.jpg"><meta property="og:type" content="article">':''}
   ${route==='/upload'?'<link rel="stylesheet" href="/upload.css"><script type="module" src="/upload.js"></script>':''}
   ${art || route==='/'?`<link rel="stylesheet" href="/on-demand.css?v=share">
   <script type="module" src="/share.js"></script>`:''}
-  <script src="/main.js?v=gloss" type="module"></script>
+  <script src="/main.js?v=reader" type="module"></script>
 </head>
 <body id="top">
   ${symbols}
@@ -330,3 +331,12 @@ for (const [route,page] of Object.entries(pages)) {
   await writeFile(file,documentHTML(route,page));
 }
 await writeFile('dist/fcc-applications.html',noticePage());
+
+// The story function inserts escaped fields into this private template.
+await mkdir('station-template',{recursive:true});
+const reader=documentHTML('/reader',['%%TITLE%%','%%SUMMARY%%','%%ARTICLE%%']).replace('</head>','%%META%%</head>');
+await writeFile('station-template/base.html',reader);
+// Keep share images on the station's own domain.
+await sharp('public/assets/harbor.webp').resize(1200,630).jpeg({quality:86}).toFile('dist/assets/reader.jpg');
+const {renderMap}=await import('./desk/graphics.mjs');
+await writeFile('dist/assets/james-city.jpg',await renderMap({lat:35.085,lon:-77.031,width:1200,height:630}));

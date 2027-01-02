@@ -38,7 +38,8 @@
       if (url.username || url.password) return '';
       if (media) return url.origin === location.origin && url.pathname === '/api/media' ? url.href : '';
       if (url.origin === location.origin) {
-        return ['/','/weather','/community','/local','/today','/upload','/on-demand'].includes(url.pathname) ? url.href : '';
+        if (/^\/(?:events|traffic|notices)\/[a-f0-9]{20}$|^\/news\/(?:city|county)-[1-9]\d{0,8}$/.test(url.pathname))return url.href;
+        return ['/','/james-city','/weather','/community','/local','/today','/upload','/on-demand'].includes(url.pathname) ? url.href : '';
       }
       return url.protocol === 'https:' ? url.href : '';
     } catch { return ''; }
@@ -48,13 +49,20 @@
     if (!href) return el('span',title);
     const a = el('a',title);
     a.href = href;
+    if(a.origin!==location.origin){a.target='_blank';a.rel='noopener noreferrer'}
     a.append(icon(a.origin === location.origin ? 'arrow' : 'out'));
     return a;
   }
-  function mapLink(item) {
-    const {lat,lon} = item;
-    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-    return link('View map', 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(lat + ',' + lon));
+  function stationPage(item,section){
+    if(section==='alerts')return '/weather#alerts';
+    if(!/^[a-f0-9]{20}$/.test(item.id||''))return '';
+    if(section==='traffic')return '/traffic/'+item.id;
+    if(section==='events'&&item.source==='Visit New Bern')return '/events/'+item.id;
+    if(section==='services'){
+      const city=item.url?.match(/^https:\/\/www\.newbernnc\.gov\/news_detail_T\d+_R([1-9]\d{0,8})\.php$/i);
+      if(city)return '/news/city-'+city[1];
+    }
+    return ['events','services'].includes(section)?'/notices/'+item.id:'';
   }
   function feedbackText(value, url) {
     clearTimeout(noticeTimeout);
@@ -105,7 +113,7 @@
     if (Number.isFinite(forecast.rain)) add('Precip.',forecast.rain + '%');
     add('Sunrise',forecast.sunrise && '≈' + forecast.sunrise);
     add('Sunset',forecast.sunset && '≈' + forecast.sunset);
-    $('#forecast-source').href = safeURL(wx.url) || 'https://www.weather.gov/mhx/';
+    $('#forecast-source').href = '/weather#alerts';
   }
 
   function briefing() {
@@ -170,7 +178,13 @@
 
   function article(item, section) {
     const entry = el('article'), body = el('div'), byline = el('div',null,'byline');
+    const href=stationPage(item,section);
     const heading = el('h3',item.title);
+    if(href){
+      const title=el('a',item.title);
+      title.href=href;
+      heading.replaceChildren(title)
+    }
     if (section === 'events') {
       const time = el('time',validTime(item.at) ? clock.format(item.at) : 'See listing');
       if (validTime(item.at)) time.dateTime = new Date(item.at).toISOString();
@@ -199,11 +213,10 @@
     if (section !== 'events' && validTime(item.at)) byline.append(el('span',(section==='traffic'?'Updated ':'')+when(item.at) + ' ET'));
     if (section === 'alerts' && validTime(item.expires)) byline.append(el('span','Expires ' + when(item.expires) + ' ET'));
     if (section === 'traffic' && validTime(item.end)) byline.append(el('span','Scheduled end ' + when(item.end) + ' ET'));
-    if (section === 'alerts') {
-      byline.append(link('National Weather Service','https://www.weather.gov/mhx/'),link('Alert data',item.url));
-    } else if (item.source || safeURL(item.url)) byline.append(link(item.source || 'Details',item.url));
-    const map = mapLink(item);
-    if (map) byline.append(map);
+    if(href){
+      if(item.source)byline.append(el('span',item.source));
+      byline.append(link(({traffic:'Map & details',alerts:'Full alert',events:'Event details',services:'Read notice'})[section],href));
+    }else if (item.source || safeURL(item.url)) byline.append(link(item.source || 'Details',item.url));
     if (byline.children.length) body.append(byline);
     entry.append(body);
     return entry;
@@ -268,8 +281,11 @@
       details.append(el('summary',title));
       for (const item of group) {
         const row = el('p');
-        row.append(link(item.title || item.source,item.url));
-        if (item.body) row.append(item.body);
+        const internal={weather:'/weather',events:'/community',newbern:'/local',traffic:'/today#traffic'};
+        const local=Object.hasOwn(internal,item.id)?internal[item.id]:null;
+        const title=local?({newbern:'Local updates',traffic:'Craven County traffic reports',weather:'New Bern weather and radar',events:'Community calendar'})[item.id]:item.title;
+        row.append(link(title || item.source,local||item.url));
+        if (!local && item.body) row.append(item.body);
         details.append(row);
       }
       holder.append(details);
@@ -302,6 +318,7 @@
     briefing();
     sectionList('updates',date);
     sectionList('traffic',date,roads);
+    if(failed('roads'))$('#traffic .items').append(link('Official DriveNC map','https://drivenc.gov/'));
     sectionList('services',date,data.offline ? 'Check Local Updates for city and county announcements.' : 'No notices listed for this date. See Local Updates for city and county announcements.');
     sectionList('events',date,failed('visit') ? 'Event listings are incomplete. Check the community calendar.' : 'No events listed for this date. Check the calendar for other days.');
     directory();
