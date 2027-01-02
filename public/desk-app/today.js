@@ -13,7 +13,7 @@
   const rows = value => Array.isArray(value) ? value.filter(row => row && typeof row === 'object') : [];
   const degree = value => Number.isFinite(value) ? Math.round(value) + '°' : '';
   let day = 'today', data = null, requested = new URLSearchParams(location.search).get('date');
-  let loading = false, lastSuccess = 0, lastAttempt = 0, editionKey = '', noticeTimeout;
+  let loading = false, lastSuccess = 0, lastAttempt = 0, editionKey = '', selectedEdition = '', noticeTimeout;
   const feedback = $('#feedback');
 
   function el(tag, value, cls) {
@@ -109,8 +109,9 @@
   }
 
   function briefing() {
-    const area = $('#edition'), edition = data.edition;
-    const key = edition ? JSON.stringify(edition) : '';
+    const area = $('#edition'), options = data.edition ? [data.edition,...rows(data.edition.previous)] : [];
+    const edition = options.find(x=>x.id===selectedEdition)||options[0];
+    const key = edition ? JSON.stringify([edition.id,options]) : '';
     // A background refresh should never restart the same video or close its transcript.
     if (editionKey === key) return;
     editionKey = key;
@@ -147,6 +148,23 @@
         body.append(details);
       }
     }
+    if(options.length>1){
+      const label=el('label','Watch another edition','choose-edition');
+      const select=el('select');
+      for(const entry of options){
+        const item=el('option',entry.title+' · '+clock.format(entry.publishedAt)+' ET');
+        item.value=entry.id;
+        item.selected=entry.id===edition.id;
+        select.append(item);
+      }
+      select.addEventListener('change',()=>{
+        selectedEdition=select.value;
+        briefing();
+        area.querySelector('select')?.focus({preventScroll:true});
+      });
+      label.append(select);
+      body.append(label);
+    }
     area.append(body);
   }
 
@@ -178,7 +196,7 @@
         body.append(a);
       }
     }
-    if (section !== 'events' && validTime(item.at)) byline.append(el('span',when(item.at) + ' ET'));
+    if (section !== 'events' && validTime(item.at)) byline.append(el('span',(section==='traffic'?'Updated ':'')+when(item.at) + ' ET'));
     if (section === 'alerts' && validTime(item.expires)) byline.append(el('span','Expires ' + when(item.expires) + ' ET'));
     if (section === 'traffic' && validTime(item.end)) byline.append(el('span','Scheduled end ' + when(item.end) + ' ET'));
     if (section === 'alerts') {
@@ -239,7 +257,7 @@
     const sources = rows(data.sources);
     const holder = $('#resources .items');
     const open = Array.from(holder.querySelectorAll('details[open]'),item => item.dataset.group);
-    const categories = {schools:'Schools & delays',pets:'Lost & found pets',gas:'Gas prices',meals:'Meals & food assistance',jobs:'Local jobs',power:'Power outages',traffic:'Roads & travel',weather:'Weather & alerts',government:'City & county',events:'Things to do'};
+    const categories = {schools:'Schools & delays',free:'Free things to do',restaurants:'Local restaurants',pets:'Lost & found pets',gas:'Gas prices',meals:'Meals & food assistance',jobs:'Local jobs',power:'Power outages',traffic:'Roads & travel',weather:'Weather & alerts',government:'City & county',events:'Things to do'};
     holder.replaceChildren();
     for (const [key, title] of Object.entries(categories)) {
       const group = sources.filter(item => item.category === key && safeURL(item.url));

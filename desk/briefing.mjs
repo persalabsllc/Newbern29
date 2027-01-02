@@ -142,6 +142,11 @@ export function compose(slotId,day,now=Date.now(),force=false){
    if(number(x.lat,34.74,35.5)&&number(x.lon,-77.65,-76.39))Object.assign(scene,{lat:x.lat,lon:x.lon})
    extras.push(scene);break
  }
+ const hunt=day.sources?.find(x=>x.id==='bears'&&link(x.url,'visitnewbern.com'))
+ if(!mid&&hunt&&[0,6].includes(new Date(dateAt).getUTCDay())&&!extras.some(x=>x.source==='Visit New Bern')){
+   extras.push(make('FREE FAMILY IDEA','Find New Bern’s painted bears','Bear Tracks Hunt · Free map from Visit New Bern',
+     'Here’s a free idea for the family. Pick a painted bear on the Visit New Bern map and see who can spot the hidden details first. Find the map in our community resources.','Visit New Bern',hunt.url))
+ }
  if(!mid&&/^\d{1,2}:\d{2} AM$/.test(forecast.sunrise)&&/^\d{1,2}:\d{2} PM$/.test(forecast.sunset)){
    const minutes=t=>Number(t.split(':')[0])%12*60+Number(t.split(':')[1].slice(0,2))
    const length=720+minutes(forecast.sunset)-minutes(forecast.sunrise)
@@ -170,6 +175,7 @@ export function compose(slotId,day,now=Date.now(),force=false){
  scenes.push(signoff)
  const script=scenes.map(x=>x.voice).join('\n\n')
  if(words(script)<(mid?62:105))return hold('Too few reliable local details for a full briefing.')
- const summary=slot.title+' for '+date+'. '+scenes[1].headline+' · '+scenes[1].source+'. Updated '+checked+' ET.'
+ const lead=scenes[1]
+ const summary=slot.title+' for '+date+'. '+lead.headline+' · '+lead.detail+' · '+lead.source+'. Updated '+checked+' ET.'
  return {title,summary,script,scenes}
 }

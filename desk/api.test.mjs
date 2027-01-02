@@ -209,3 +209,30 @@ test('safe dashboard counts, post history limit and private story tracking', asy
   await call('track', { id, done: false });
   assert.deepEqual((await call('read')).body.done, []);
 });
+
+test('Studio creation, publishing, and private media are protected by the desk session',async t=>{
+ const {call,activate,data,outbound}=fixture(t);
+ const {default:media}=await import('../api/media.js');
+ const auth=await activate();
+ const cookie=auth.headers['set-cookie'].split(';')[0];
+ for(const op of ['create','publish','settings','cancel','read'])assert.equal((await call('studio',{op},{cookie:''})).statusCode,401);
+ const r=await call('studio',{op:'create',kind:'graphic',title:'Studio preview',script:'Test for the editor only.'});
+ assert.equal(r.body.jobs[0].status,'queued');
+ const job=data.control.jobs[0];
+ job.status='ready';job.size=421;
+ async function request(cookie,range){
+   const res={headers:{},setHeader(k,v){this.headers[k]=v},status(n){this.code=n;return this},end(){}};
+   await media({query:{id:job.id},method:'HEAD',headers:{cookie,range}},res);
+   return res
+ }
+ assert.equal((await request('')).code,404);
+ assert.equal((await request(cookie)).code,200);
+ assert.equal((await request(cookie,'bytes=0-1')).headers['Content-Range'],'bytes 0-1/421');
+ assert.equal((await request(cookie,'bytes=500-')).code,416);
+ const publish=await call('studio',{op:'publish',web:true,id:job.id});
+ assert.equal(publish.body.jobs[0].status,'scheduled');
+ assert.equal((await request('')).code,404);
+ data.control.jobs[0].webAt=Date.now();
+ assert.equal((await request('')).code,200);
+ assert.equal(outbound.length,0)
+});

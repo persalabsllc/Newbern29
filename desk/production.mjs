@@ -50,9 +50,19 @@ const followup=async(db,cfg,j)=>{
  await Promise.allSettled(cfg.devices.map(d=>sendPush(d.sub,{title:'Master Control · '+j.title.slice(0,78),body:j.note,id:'studio'},keys)))
 };
 const reviewLabels=['TRAFFIC','WEATHER ALERT','UTILITIES','LOCAL NOTICE','PUBLIC MEETING','ON THE CALENDAR','PLAN YOUR DRIVE'];
+function originalReports(scenes,day){
+ const used=new Set(scenes.filter(s=>reviewLabels.includes(s.label)).map(s=>s.url));
+ return [...day.alerts,...day.traffic,...day.events,...day.services].filter(x=>used.has(x.url))
+   .map(({id,title,body,at,start,end,expires,lat,lon})=>JSON.stringify([id,title,body,at,start,end,expires,lat,lon])).sort()
+}
 export function stillCurrent(job,day,now){
  if(!job.slot)return true;
  if(now-job.asOf>minute*(job.auto?12:30)||local(job.asOf).date!==local(now).date)return false;
+ if(job.reports&&JSON.stringify(originalReports(job.scenes,day))!==JSON.stringify(job.reports))return false;
+ if(job.scenes.some(s=>s.label.endsWith('FORECAST'))){
+   const updated=day.weather?.days?.find(x=>x.date===(job.slot==='evening'?day.tomorrow:day.today));
+   if(!updated||job.outlook!==JSON.stringify([updated.high,updated.low,updated.rain,updated.summary]))return false
+ }
  const items=[...day.alerts,...day.services,...day.traffic,...day.events];
  return job.scenes.every(s=>{
    if(!reviewLabels.includes(s.label))return true;
@@ -106,7 +116,14 @@ export async function run({db=store,now=Date.now(),clock=Date.now,collect=collec
    try{await db.write('day',day,daySnap.etag)}
    catch(e){if(!job)throw e}
  }
- if(!job)return report;
+ if(!job){
+   if(refresh){
+     const fb=(await db.read('settings')).val?.facebook;
+     report.pageEnabled=!!fb?.enabled&&fb.since!=null;
+     report.automation=trial.settings;
+   }
+   return report
+ }
  if(job.status==='rendering'){
    let stage='script',copy={};
    try{
@@ -121,6 +138,9 @@ export async function run({db=store,now=Date.now(),clock=Date.now,collect=collec
          }
        }
        copy.asOf=day.asOf;
+       copy.reports=originalReports(copy.scenes,day);
+       const d=day.weather?.days?.find(x=>x.date===(job.slot==='evening'?day.tomorrow:day.today));
+       if(d)copy.outlook=JSON.stringify([d.high,d.low,d.rain,d.summary]);
      }else if(job.kind==='video')copy.scenes=manualScenes(job);
      stage=job.kind;
      const made=job.kind==='video'?await render({...job,...copy}):{bytes:await graphic({title:job.title,subtitle:job.script,at:job.created,source:job.source,lat:job.lat,lon:job.lon})};

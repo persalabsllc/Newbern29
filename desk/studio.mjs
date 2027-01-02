@@ -39,14 +39,16 @@ export function manualScenes(job){
 }
 export function guide(c,now=Date.now()){
  const list=(c?.jobs||[]).filter(j=>j.webAt&&now-j.webAt<dayMs&&now-j.webAt>=0&&j.created>now-archive&&!j.rehearsal).sort((a,b)=>b.webAt-a.webAt);
- const e=list.find(j=>j.kind==='video'&&available(j,now));
+ const videos=list.filter(j=>j.kind==='video'&&available(j,now)).slice(0,10);
+ const e=videos.shift();
  const edition=e?{id:e.id,title:e.title,summary:e.summary||'',script:e.script,slot:e.slot||null,publishedAt:e.webAt,videoUrl:mediaUrl(e.id)}:null;
  const updates=list.filter(j=>j.kind!=='video').slice(0,12).map(j=>({id:j.id,title:j.title,body:j.script,at:j.webAt,source:j.source||'New Bern 29 TV',category:'newsroom',date:local(j.webAt).date,url:'https://newbern29.com/today',...(j.kind==='graphic'&&available(j,now)?{imageUrl:mediaUrl(j.id)}:{})}));
+ if(videos.length)edition.previous=videos.map(x=>({id:x.id,title:x.title,summary:x.summary||'',script:x.script,slot:x.slot||null,publishedAt:x.webAt,videoUrl:mediaUrl(x.id)}));
  return {edition,updates}
 }
 export function studioView(c,day,now){
  const {settings,jobs}=init(c);
- return {settings,slots,jobs:jobs.filter(j=>j.created>now-archive).slice(0,65).map(({fbId,scenes,guard,token,...j})=>({...j,...(available(j,now)?{mediaUrl:mediaUrl(j.id)}:{})})),last:day?.asOf||null,health:day?.health||[],today:local(now).date,weather:day?.weather||{days:[],now:null}}
+ return {settings,slots,jobs:jobs.filter(j=>j.created>now-archive).slice(0,65).map(({fbId,scenes,guard,token,reports,outlook,...j})=>({...j,...(available(j,now)?{mediaUrl:mediaUrl(j.id)}:{})})),last:day?.asOf||null,health:day?.health||[],today:local(now).date,weather:day?.weather||{days:[],now:null}}
 }
 export function change(c,b,cfg,now){
  const v=init(structuredClone(c));

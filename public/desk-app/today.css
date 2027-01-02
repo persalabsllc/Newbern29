@@ -207,3 +207,7 @@ footer nav{gap:12px 28px;flex-wrap:wrap;font-size:.85rem}
   #metrics div{font-size:.67rem}
 }
 @media(prefers-reduced-motion:reduce){#refresh:disabled .icon{animation:none}}
+
+#edition>div{min-width:0;flex:1}
+.choose-edition{display:block;margin-top:18px;font-size:.84rem;font-weight:700;color:var(--navy)}
+.choose-edition select{display:block;width:100%;min-width:0;max-width:100%;margin-top:6px;padding:10px 6px;background:white;color:var(--navy);border:1px solid #b4c6da;border-radius:6px;font-size:1rem}

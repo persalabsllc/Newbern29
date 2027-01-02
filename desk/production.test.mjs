@@ -112,3 +112,19 @@ test('invalid manual graphics and destinations are rejected, media supports Safa
  assert.deepEqual(range('bytes=90-',100),[90,99]);
  assert.equal(range('bytes=0-1,4-5',100),null);assert.equal(range('bytes=100-',100),null)
 })
+
+test('changed forecast holds both channels before a scheduled public dispatch',async()=>{
+ const f=fixture();
+ await f.tick(pm-4*minute);
+ const r=await f.tick(pm,{collect:async opt=>{
+   const d=await day(opt);d.weather.days[1].high+=5;return d
+ }});
+ assert.equal(r.outcome,'held');assert.equal(r.facebook,false);assert.equal(r.web,false);
+ assert.equal(f.calls.length,0)
+});
+test('previous public editions are available without private or unpublished jobs',()=>{
+ const videos=['morning','evening','draft'].map((id,i)=>({id,title:id,kind:'video',created:am+i,size:321,webAt:i===2?null:am+i}));
+ const result=guide({jobs:videos},am+10);
+ assert.equal(result.edition.id,'evening');assert.equal(result.edition.previous[0].id,'morning');
+ assert.doesNotMatch(JSON.stringify(result),/draft/)
+});

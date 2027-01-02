@@ -24,6 +24,8 @@ const havelock='https://www.havelocknc.us/'
 const directory=[
  ['schools','schools','District calendar','See teacher workdays, holidays and school schedules.','Craven County Schools','https://www.cravenk12.org/district-calendar'],
  ['school-news','schools','School announcements','Check the latest news directly from the district.','Craven County Schools','https://www.cravenk12.org/district-news'],
+ ['bears','free','Bear Tracks Hunt','Use the free map to find painted bear sculptures around New Bern.','Visit New Bern','https://visitnewbern.com/bear-town-bears-details/'],
+ ['dining','restaurants','Greater New Bern dining','Browse local restaurants and check individual hours before you go.','Visit New Bern','https://visitnewbern.com/eat-drink/greater-new-bern/'],
  ['pets','pets','Lost and found pets','Report a lost or found animal and contact the local shelter.','Craven-Pamlico Animal Services',county+'1380/Lost-Found'],
  ['gas','gas','New Bern gas prices','Find New Bern in the North Carolina metro averages.','AAA','https://gasprices.aaa.com/?state=NC'],
  ['meals','meals','Food assistance','Find pantries and meal sites near your ZIP code.','Food Bank of Central & Eastern North Carolina','https://foodbankcenc.org/locations/new-bern'],
