@@ -1,0 +1,165 @@
+/* The player and playlist share a single height on larger displays. */
+.vod{
+  background:linear-gradient(175deg,transparent 35%,#04112bf7 83%),
+    linear-gradient(100deg,#031531 3%,#062053f2 53%,#042561a6 100%),
+    #041539 url(/assets/two-rivers.webp) 60% 45%/cover no-repeat;
+  color:white;border-bottom:3px solid #1c59ae;padding:22px 0 34px;
+  box-shadow:inset 0 1px 0 #9eccff80,inset 0 6px 19px #00398380
+}
+.vod-bar,.vod-bar a,.vod-bar h1,.vod-meta,.vod-tools,.vod-tools a,.vod-tools button,
+.queue-head,.queue-head h2,.queue-head a,.series-summary{display:flex;align-items:center}
+.vod-bar{justify-content:space-between;gap:10px;margin-bottom:19px}
+.vod-bar h1{
+  gap:15px;font:700 clamp(30px,2.7vw,42px)/1.12 var(--display);
+  letter-spacing:-.04em;text-transform:uppercase;transform:skewX(-10deg);
+  background:var(--chrome);color:transparent;background-clip:text;filter:drop-shadow(0 2px 4px #00112c80)
+}
+.vod-bar h1:before{content:"";display:block;width:8px;height:.85em;background:var(--polish);margin-left:4px}
+.vod-bar a{gap:9px;font-size:14px;font-weight:700;min-height:42px}
+.vod-bar a .icon{color:#9fd3ff;width:18px}
+.vod-layout{display:grid;grid-template-columns:minmax(0,2.06fr) minmax(310px,1fr);gap:clamp(22px,2.3vw,38px)}
+.vod-screen,.play-episode,.still{position:relative;display:block;overflow:hidden;background:#000;aspect-ratio:16/9;border-radius:8px}
+.vod-screen{box-shadow:0 0 0 1px #a5d2ff44,0 15px 32px #000b2466}
+.play-episode,.play-episode img,.still img,.vod-screen iframe{width:100%;height:100%}
+.play-episode img,.still img{transition:transform .4s ease}
+.play-episode:after{content:"";position:absolute;inset:0;box-shadow:inset 0 -50px 52px -28px #0007;pointer-events:none}
+.play-episode:focus-visible,.vod-screen iframe:focus-visible{outline:3px solid #88dcff;outline-offset:-4px}
+.vod-screen iframe{display:block;border:0;margin:auto}
+.vod-screen.portrait iframe{aspect-ratio:9/16;width:auto;max-width:100%}
+.big-play,.card-play{
+  display:grid;place-items:center;position:absolute;border-radius:50%;z-index:1;
+  background:var(--polish);color:white;box-shadow:0 5px 19px #0006,inset 0 1px 1px #ffffff85
+}
+.big-play{
+  left:50%;top:50%;transform:translate(-50%,-50%);width:clamp(58px,5.7vw,86px);
+  aspect-ratio:1;border:2px solid #fff;transition:scale .18s;outline:7px solid #ffffff26
+}
+.big-play .icon{width:46%;height:46%;margin-left:6%}
+.title-card .big-play{left:9%;top:84%;width:clamp(44px,4.2vw,66px);outline-width:4px}
+.runtime{
+  position:absolute;z-index:1;bottom:10px;right:10px;color:white;background:#030915eb;
+  padding:3px 7px;border-radius:4px;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;line-height:1.25
+}
+.play-episode .runtime{right:2.5%;bottom:4.4%;font-size:15px;padding:4px 8px}
+.vod-meta{margin:23px 0 8px;flex-wrap:wrap;gap:6px 12px;color:#b9d5fb;font:700 12px/1.45 var(--display);letter-spacing:.105em;text-transform:uppercase}
+.vod-meta a{color:#fff;display:inline-flex;align-items:center;gap:10px}
+.vod-meta a:before{content:"";width:24px;height:4px;background:var(--polish);transform:skewX(-14deg)}
+.vod-meta span{padding-left:12px;border-left:1px solid #7295c2}
+.vod-feature h2{font:700 clamp(27px,2.4vw,38px)/1.14 var(--display);letter-spacing:-.043em;text-wrap:balance}
+.vod-synopsis{max-width:69ch;color:#d6e2f3;font-size:clamp(15px,1.16vw,17px);line-height:1.55;margin-top:10px;text-wrap:pretty}
+.vod-tools{gap:0 22px;flex-wrap:wrap;margin:8px 0 -10px;color:#d1e6ff;font-size:13px;font-weight:700}
+.vod-tools a,.vod-tools button{min-height:44px;gap:8px}
+.vod-tools a .icon:last-child{width:13px}
+.vod-tools a .icon:first-child{width:18px;height:18px}
+.vod-tools a:hover,.vod-tools button:hover,.vod-meta a:hover,.vod-bar a:hover,.queue-head a:hover{text-decoration:underline;color:white}
+.vod-queue{display:flex;flex-direction:column;min-height:0;position:relative}
+.queue-head{gap:10px;justify-content:space-between;border-bottom:1px solid #97c6ff50;padding-bottom:10px}
+.queue-head h2{gap:10px;font:700 clamp(18px,1.5vw,24px)/1.2 var(--display);letter-spacing:-.035em}
+.queue-head h2 .icon{color:#8ec4ff;width:23px}
+.queue-head a{gap:4px;min-height:32px;font-size:13px;color:#c8e3ff;font-weight:700}
+.queue-head a .icon{width:14px}
+.queue-list{overflow-y:auto;scrollbar-color:#6b8cb6 #0a1e4388;scrollbar-width:thin;flex:1 1 0;height:0;overscroll-behavior:contain}
+.episode-card{display:block;border-radius:7px}
+.episode-caption{display:flex;flex-direction:column;align-items:flex-start;gap:5px;line-height:1.25;margin-top:14px}
+.episode-caption small{color:#0a519e;font-size:11px;letter-spacing:.075em;font-weight:700;text-transform:uppercase}
+.episode-caption strong{font:700 clamp(18px,1.46vw,23px)/1.23 var(--display);letter-spacing:-.035em}
+.episode-caption>span{font-size:13px;color:var(--muted)}
+.card-play{width:34px;height:34px;bottom:10px;left:10px}
+.card-play .icon{width:17px;margin-left:2px}
+.compact{display:grid;grid-template-columns:34% 1fr;gap:clamp(10px,1.15vw,17px);align-items:center;min-height:16.666%;padding:10px 6px 10px 0;border-radius:0}
+.compact+.compact{border-top:1px solid #a9ceff30}
+.compact .still{border-radius:5px;box-shadow:0 0 0 1px #abcfff22}
+.compact .card-play{opacity:0;top:50%;left:50%;transform:translate(-50%,-50%);width:28px;height:28px}
+.compact .runtime{bottom:4px;right:4px;font-size:11px;padding:2px 4px}
+.compact .episode-caption{gap:4px;margin:0}
+.compact small{font-size:clamp(9.5px,.73vw,11px);letter-spacing:.06em;color:#9dcdff}
+.compact strong{font:700 clamp(15px,1.14vw,18px)/1.2 Inter,Arial,sans-serif;letter-spacing:-.022em}
+.compact .episode-caption>span{font-size:12px;color:#bccfeb}
+.compact:focus-visible{outline-offset:-3px}
+.episode-grid,.series-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px clamp(16px,2vw,28px)}
+.front-shows{background:linear-gradient(#fff,#f0f5fc);border-bottom:1px solid #d4e1f2}
+.series-card{display:block;border-radius:8px}
+.series-card .still{box-shadow:0 4px 12px #00194820}
+.series-summary{gap:10px;min-height:46px;color:var(--navy);font-weight:700;letter-spacing:-.025em}
+.series-summary span{margin-left:auto;color:var(--muted);font-size:14px;font-weight:400}
+.series-summary b{display:none}
+.series-summary em{font-style:normal}
+.series-summary .icon{width:17px;color:var(--red);stroke-width:2.6}
+.series-card[aria-current] .still{outline:3px solid #1266ce;outline-offset:3px}
+#episodes{padding:28px 0 0;margin-top:23px;border-top:1px solid #c7d6e7}
+#episodes h3{font:700 clamp(24px,2vw,30px)/1.2 var(--display);letter-spacing:-.04em}
+#episodes p{color:var(--muted);margin-top:8px}
+#episodes .episode-grid{margin-top:23px}
+.vod-credits{font-size:13px;color:var(--muted);margin:32px 0 0;border-top:1px solid #d4e0ec;padding-top:12px}
+.vod-credits summary{padding:10px 0}
+.vod-credits p{max-width:90ch;margin:7px 0}
+.vod-credits a{text-decoration:underline}
+@media(hover:hover){
+  .play-episode:hover img,.series-card:hover img,.episode-card:hover img{transform:scale(1.035)}
+  .play-episode:hover .big-play{filter:brightness(1.12)}
+  .compact:hover,.compact:focus-visible{background:#3275c72e}
+  .compact:hover .card-play,.compact:focus-visible .card-play{opacity:1}
+  .episode-grid a:hover strong,.series-card:hover .series-summary{color:#0858b6}
+}
+@media(max-width:1020px){
+  .series-summary{font-size:14px;gap:4px}
+  .series-summary span{font-size:13px}
+  .vod-tools{font-size:13px}
+  .vod-meta{font-size:11px}
+}
+@media(max-width:880px){
+  .vod-layout{display:block}
+  .vod-queue{margin-top:23px}
+  .queue-list{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:16px;height:auto;flex:auto;padding:16px 0 12px}
+  .compact{flex:0 0 clamp(192px,36vw,265px);display:block;padding:0;scroll-snap-align:start}
+  .compact+.compact{border:0}
+  .compact .episode-caption{margin-top:10px}
+  .compact .episode-caption strong{font-size:16px}
+  .compact .episode-caption small{font-size:10px}
+  .compact .runtime{font-size:12px;bottom:7px;right:7px}
+  .series-summary{flex-wrap:wrap;position:relative;align-content:center;gap:2px 0;padding-top:10px}
+  .series-summary span{width:100%}
+  .series-summary .icon{position:absolute;right:0}
+  .vod{padding-bottom:16px}
+  .vod-meta{margin-top:19px}
+  .episode-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .front-shows .episode-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .vod-screen.portrait:has(iframe){aspect-ratio:unset;height:min(72svh,135vw)}
+}
+@media(max-width:650px){
+  .vod{padding-top:13px}
+  .vod-bar{margin-bottom:11px}
+  .vod-bar h1{font-size:clamp(21px,6.1vw,29px);gap:10px}
+  .vod-bar h1:before{width:5px}
+  .vod-bar a{font-size:12px;gap:6px}
+  .vod-bar a .icon{width:15px}
+  .vod-meta{font-size:10.5px;letter-spacing:.07em;gap:5px 9px}
+  .vod-meta a{gap:7px}
+  .vod-meta a:before{width:16px;height:3px}
+  .vod-meta span{padding-left:9px}
+  .vod-synopsis{font-size:15px}
+  .play-episode .runtime{font-size:13px}
+  .title-card .big-play{left:11%;top:80%}
+  .series-grid,.episode-grid,.front-shows .episode-grid{grid-template-columns:1fr;gap:20px}
+  .series-card,.episode-grid .episode-card{display:grid;grid-template-columns:43% 1fr;gap:14px;align-items:center}
+  .series-summary{align-content:center;padding:0 16px 0 0;gap:6px;font-size:15px;line-height:1.2}
+  .series-summary .icon{right:0;width:14px}
+  .series-summary b{display:block}
+  .series-summary em{display:none}
+  .series-summary span{font-size:13px}
+  .episode-grid .episode-caption{margin-top:0;gap:4px}
+  .episode-grid .episode-caption strong{font-size:16px}
+  .episode-grid .episode-caption small{font-size:10px;letter-spacing:.05em}
+  .episode-grid .card-play{width:24px;height:24px;left:5px;bottom:5px}
+  .card-play .icon{width:13px}
+  .runtime{right:5px;bottom:5px;font-size:11px;padding:2px 4px}
+  #shows .title-row,.front-shows .title-row{gap:7px}
+  #shows .title-row h2,.front-shows .title-row h2{font-size:clamp(19px,5.3vw,26px);gap:9px}
+  #shows .title-row .text-link,.front-shows .text-link{font-size:12px;gap:4px}
+}
+@media(prefers-reduced-motion:reduce){
+  .play-episode img,.still img{transition:none}
+}
+@media(forced-colors:active){
+  .vod-bar h1{color:CanvasText}
+}

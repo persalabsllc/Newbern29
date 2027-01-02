@@ -1,0 +1,91 @@
+{
+  "featured": "great-fire",
+  "shows": [
+    {
+      "id": "rewind",
+      "title": "Craven County Rewind",
+      "genre": "Local history",
+      "description": "New Bern history told through archival footage, photographs and the memories of people who lived it."
+    },
+    {
+      "id": "inside-craven",
+      "title": "Inside Craven",
+      "genre": "Local government",
+      "description": "Follow the votes, budgets and public records that shape daily life across Craven County."
+    },
+    {
+      "id": "after-dark",
+      "title": "Craven County After Dark",
+      "genre": "Folklore",
+      "description": "Ghost stories, legends and strange encounters from the streets of New Bern to the trails of the Croatan."
+    }
+  ],
+  "episodes": [
+    {
+      "id": "road-144",
+      "show": "after-dark",
+      "number": 4,
+      "title": "Three Seconds on Road 144",
+      "description": "Three off-duty military police officers rounded a bend in the Croatan National Forest. Years later, one of them wrote down what they saw through the windshield.",
+      "runtime": "5:19",
+      "reel": "2665791507259069"
+    },
+    {
+      "id": "tax-gap",
+      "show": "inside-craven",
+      "number": 1,
+      "title": "The $450 Tax Gap",
+      "description": "The same house, the same $200,000 taxable value. Why would the 2026 property tax bill be $450 higher in Cove City than in Trent Woods?",
+      "runtime": "7:07",
+      "reel": "1582126284976367",
+      "titleCard": true
+    },
+    {
+      "id": "before-florence",
+      "show": "rewind",
+      "number": 5,
+      "title": "Before Florence",
+      "description": "A high school newspaper editor wrote about her family’s escape by boat. Her account brings us back to New Bern in September 1955, when Hurricane Ione flooded the city.",
+      "runtime": "5:00",
+      "reel": "2127909624596465"
+    },
+    {
+      "id": "rained-ash",
+      "show": "rewind",
+      "title": "The Day It Rained Ash",
+      "description": "On April 21, 2023, ash fell on New Bern. Even after the rain, the ground in the Croatan was still burning. What did firefighters do next?",
+      "runtime": "1:26",
+      "portrait": true,
+      "reel": "2111322339535120"
+    },
+    {
+      "id": "one-shoe",
+      "show": "rewind",
+      "number": 3,
+      "title": "One Shoe in the Croatan",
+      "description": "A rescuer reached three children lost in the Croatan National Forest. The first thing he noticed was a missing shoe. What the other two children did stayed with him.",
+      "runtime": "1:21",
+      "portrait": true,
+      "reel": "1201146352428859"
+    },
+    {
+      "id": "great-fire",
+      "show": "rewind",
+      "number": 2,
+      "title": "The Great Fire of 1922",
+      "description": "For one girl, the tower at West Street School marked the way home. For another, it meant a hot meal after fire swept through New Bern on December 1, 1922.",
+      "runtime": "5:00",
+      "reel": "2205619433681286"
+    },
+    {
+      "id": "hurricane-florence",
+      "show": "rewind",
+      "number": 1,
+      "title": "Hurricane Florence",
+      "description": "Two signs filmed in New Bern in September 2018 tell the story of rising water, neighbors reaching one another by boat and a city beginning to clean up.",
+      "runtime": "5:00",
+      "reel": "1701239998173991",
+      "titleCard": true
+    }
+  ]
+}

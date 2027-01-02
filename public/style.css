@@ -654,3 +654,22 @@ dialog .map-caption{padding:14px 20px;font-size:13px}
 @media(forced-colors:active){
   .hero h1 span,.inner-hero h1,.coverage-copy h2,.hero h1 b,.coverage-copy h2 span{-webkit-text-fill-color:currentColor;filter:none}
 }
+
+/* Leave room for the on-demand section in the station navigation. */
+@media(min-width:781px){
+  nav#navigation{gap:clamp(14px,2.05vw,32px)}
+  footer .wrap{flex-wrap:wrap;gap:15px clamp(13px,1.7vw,28px)}
+  footer a:first-child{margin-right:0}
+}
+@media(min-width:781px) and (max-width:1110px){
+  .head .how{display:none}
+  nav#navigation{gap:1.75vw}
+  nav#navigation a{font-size:14px}
+}
+@media(min-width:781px) and (max-width:870px){
+  .weather-link small{display:none}
+  .weather-link{gap:6px}
+  .weather-link #icon-now .wx{width:30px;height:30px}
+  .weather-link #temp{font-size:14px}
+}
+.watch-layout .button{margin:5px 5px 0 0}

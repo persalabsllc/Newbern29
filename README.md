@@ -1,6 +1,6 @@
 # New Bern 29 TV
 
-Local television website for New Bern, North Carolina. The public pages cover viewing information, a seven-day TV guide, weather, public notices, the community calendar and station information. No contact details or demo programs are published.
+Local television website for New Bern, North Carolina. The public pages cover on-demand shows, viewing information, a seven-day TV guide, weather, public notices, the community calendar and station information. No contact details or demo programs are published.
 
 ## Development and production
 
@@ -8,13 +8,23 @@ Use Node.js 22 or later. Run `npm ci`, then `npm start` to serve http://127.0.0.
 
 Vercel builds the production site from `main`. The build in `build.mjs` combines the public files, station information and navigation. The serverless functions are in `api/`. No API keys are required. The production domain is newbern29.com.
 
+## On Demand
+
+The public catalog at [newbern29.com/on-demand](https://newbern29.com/on-demand) is curated in [episodes.json](episodes.json). Only include public videos with embedding enabled. The site serves cover images and loads Facebook's player after a visitor chooses to play an episode. Live TV configuration remains separate.
+
+1. Open the posted Reel on the [station Facebook page](https://www.facebook.com/people/New-Bern-29-tv/61598065120093/) and verify its title and runtime. Open any share link first to get the full Reel address. Copy the digits after /reel/ as a quoted string in the reel field.
+2. Add a 16:9 WebP cover in public/assets/shows/ named for the new episode ID. Use a unique lowercase slug with hyphens. Keep credits in on-demand.mjs up to date.
+3. Copy an episode entry to the top of the episodes list and replace its values. Use the original show ID and episode number. Mark vertical shorts with portrait set to true and omit the number only for standalone shorts. Use titleCard for centered lettering so the play button sits to the side.
+4. To add a series, include its title, genre, ID and description in shows and supply a separate landscape cover named for the show ID. The first three episodes populate the homepage. Change featured to select the opening video. Keep existing IDs stable for shared links.
+5. Run npm test and npm run build. Check the show filter, cover, player and Facebook link in a signed-out browser. If a Reel becomes private, remove the entry and update featured if necessary. Remove a show with no remaining episodes.
+
 ## Turning on the stream and listings
 
 Edit [public/programs.json](public/programs.json) and deploy to update the schedule or player.
 
 - Set `streamUrl` to the public HTTPS HLS playlist ending in `.m3u8` or a direct browser-compatible video URL. Never publish a private key or an encoder ingest address. Allow access from your website on both the playlist and segments. An empty string keeps the prelaunch screen visible.
 - In `programs`, add one object per broadcast containing a `title`, `start`, `end` and optional `description`. Use ISO 8601 times with an explicit offset, for example `2027-01-15T18:00:00-05:00`. Listings must have a positive duration and cannot overlap. The schedule uses America/New_York time, even when a viewer is elsewhere.
-- Confirm the launch date, channel and coverage before updating the antenna instructions, station copy and prelaunch text in `build.mjs`. There is no broadcast stream or published programming at launch of this website.
+- Confirm the launch date, channel and coverage before updating the antenna instructions, station copy and prelaunch text in `build.mjs`. The over-the-air signal and live stream are still in development.
 
 ## Local information
 

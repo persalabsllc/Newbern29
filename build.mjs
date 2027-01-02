@@ -1,12 +1,15 @@
-import {readFile,writeFile,rm,cp,copyFile} from 'node:fs/promises';
+import {readFile,writeFile,rm,cp,copyFile,mkdir} from 'node:fs/promises';
+import {dirname} from 'node:path';
+import {onDemand} from './on-demand.mjs';
 import {applicationHref,fileNumber,noticePage} from './fcc.mjs';
 const symbols = await readFile('symbols.svg','utf8');
 const data = JSON.parse(await readFile('public/programs.json','utf8'));
 const streaming = !!data.streamUrl;
 
 const icon = key => `<svg class="icon" aria-hidden="true"><use href="#${key}"/></svg>`;
-const sections = {'/':'Home','/tv-guide':'TV Guide','/weather':'Weather','/community':'Community','/about':'About 29'};
+const sections = {'/':'Home','/on-demand':'On Demand','/tv-guide':'TV Guide','/weather':'Weather','/community':'Community','/about':'About 29'};
 const link = (url,label) => `<a class="text-link" href="${url}">${label}${icon(url.startsWith('/')?'arrow':'open')}</a>`;
+const vod = onDemand(icon,link);
 const banner = (title,text) => `<div class="inner-hero"><div class="wrap"><span class="eyebrow">New Bern 29 TV</span><h1>${title}</h1><p>${text}</p></div></div>`;
 const lineup = `<div class="lineup" aria-live="polite"></div>`;
 
@@ -84,11 +87,11 @@ const home = `<section class="hero" aria-label="New Bern 29 TV">
   </div>
   <div class="wrap slide-inner">
     <div class="slide-content">
-      <span class="eyebrow">${icon('broadcast')}${streaming?'Watch online':'Coming soon'}</span>
+      <span class="eyebrow">${icon('broadcast')}${streaming?'Watch online':'Broadcast coming soon'}</span>
       <h1 aria-label="Two rivers. One hometown."><span>Two rivers<b>.</b></span> <span>One hometown<b>.</b></span></h1>
       <p>Local news, weather and community stories from New Bern and eastern North Carolina.</p>
       <div class="hero-actions">
-        <a class="button red" href="/watch">${icon(streaming?'play':'tv')}${streaming?'Watch Now':'How to Watch'}</a>
+        <a class="button red" href="${streaming?'/watch':'/on-demand'}">${icon('play')}${streaming?'Watch Live':'On Demand'}</a>
         <a class="button glass" href="#coverage">${icon('coverage-map')}Coverage Map</a>
       </div>
       ${lineup}
@@ -132,7 +135,8 @@ const frontNews = `<div class="wrap section columns">
 </div>`;
 
 const pages = {
-  '/':['New Bern 29 TV | Eastern North Carolina','Local television for New Bern, NC. Check the TV guide, local weather, civic announcements and community calendar.',home+frontNews+weather+coverage(false)],
+  ...vod.pages,
+  '/':['New Bern 29 TV | Eastern North Carolina','Watch New Bern 29 shows on demand. Check the TV guide, local weather, civic announcements and community calendar.',home+vod.front+frontNews+weather+coverage(false)],
   '/tv-guide':['TV Guide','Check Channel 29 listings for the next seven days.',
     banner('TV Guide','Channel 29.1 · All times Eastern')+
     `<section class="wrap section"><div id="guide"></div><noscript>Enable JavaScript to see the seven-day schedule.</noscript></section>`],
@@ -174,7 +178,8 @@ const pages = {
         <h3>Over the air</h3>
         <p>We plan to broadcast on channel 29.1 in the New Bern area. <a href="#coverage">See the proposed coverage map</a>. We’ll confirm the launch date and tuning details here.</p>
         <h3>Online</h3>
-        <p>${streaming?'Press play to start the stream. Use the player controls for volume and full screen.':'Our live stream hasn’t started yet. Bookmark this page to watch when it launches.'}</p>
+        <p>${streaming?'Press play to start the stream. Use the player controls for volume and full screen.':'Our live stream hasn’t started yet. You can watch our local shows on demand now.'}</p>
+        <a class="button red" href="/on-demand">${icon('play')}On Demand</a>
         <a class="button dark" href="/tv-guide">${icon('list')}TV Guide</a>
       </div>
     </div>`+coverage(true)],
@@ -207,7 +212,7 @@ const pages = {
     </section>`]
 };
 
-function documentHTML(route,[title,description,body]) {
+function documentHTML(route,[title,description,body,art]) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -217,11 +222,16 @@ function documentHTML(route,[title,description,body]) {
   <meta name="description" content="${description}">
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${description}">
+  ${art?`<meta property="og:image" content="https://newbern29.com${art}">
+  <meta property="og:url" content="https://newbern29.com${route}">
+  <link rel="canonical" href="https://newbern29.com${route}">
+  <script type="module" src="/on-demand.js"></script>`:''}
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="/favicon.svg?v=gloss" type="image/svg+xml">
   <link rel="preload" href="/assets/inter-700.woff" as="font" type="font/woff" crossorigin>
   ${route === '/' ? '<link rel="preload" href="/assets/two-rivers.webp" as="image" fetchpriority="high">' : ''}
-  <link rel="stylesheet" href="/style.css?v=gloss">
+  <link rel="stylesheet" href="/style.css?v=shows">
+  ${art || route==='/'?'<link rel="stylesheet" href="/on-demand.css">':''}
   <script src="/main.js?v=gloss" type="module"></script>
 </head>
 <body id="top">
@@ -238,7 +248,7 @@ function documentHTML(route,[title,description,body]) {
     <div class="wrap head">
       <a href="/" class="brand" aria-label="New Bern 29 TV home"><img width="214" height="66" src="/assets/brand.svg?v=gloss" alt="New Bern 29 TV"></a>
       <nav id="navigation" aria-label="Main">
-        ${Object.entries(sections).map(([url,label])=>`<a href="${url}"${route === url?' aria-current="page"':''}>${label}</a>`).join('')}
+        ${Object.entries(sections).map(([url,label])=>`<a href="${url}"${route === url?' aria-current="page"':route.startsWith(url+'/')?' aria-current="location"':''}>${label}</a>`).join('')}
         <a id="mobile-local" href="/local">Local Updates</a>
         <a id="mobile-watch" href="/watch">Watch 29</a>
       </nav>
@@ -247,7 +257,7 @@ function documentHTML(route,[title,description,body]) {
           <span id="icon-now">${icon('pin')}</span>
           <span><strong id="temp">New Bern</strong><small id="weather-place">Local weather</small></span>
         </a>
-        <a class="how button dark" href="/watch">${icon('play')}Watch 29</a>
+        <a class="how button dark" href="/watch">${icon(streaming?'play':'tv')}${streaming?'Watch Live':'How to Watch'}</a>
         <button type="button" id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Toggle navigation">${icon('bars')}</button>
       </div>
     </div>
@@ -256,6 +266,7 @@ function documentHTML(route,[title,description,body]) {
   <footer>
     <div class="wrap">
       <a href="/"><img width="155" height="48" src="/assets/brand-light.svg?v=gloss" alt="New Bern 29 TV home"></a>
+      <a href="/on-demand">On Demand</a>
       <a href="/watch">How to Watch</a>
       <a href="/#coverage">Coverage Map</a>
       <a href="/local">Local Updates</a>
@@ -273,6 +284,8 @@ await cp('public','dist',{recursive:true});
 await copyFile('node_modules/hls.js/dist/hls.min.mjs','dist/assets/hls.min.mjs');
 await copyFile('node_modules/hls.js/LICENSE','dist/assets/hls-license.txt');
 for (const [route,page] of Object.entries(pages)) {
-  await writeFile('dist'+(route==='/' ? '/index' : route)+'.html',documentHTML(route,page));
+  const file = 'dist'+(route==='/' ? '/index' : route)+'.html';
+  await mkdir(dirname(file),{recursive:true});
+  await writeFile(file,documentHTML(route,page));
 }
 await writeFile('dist/fcc-applications.html',noticePage());
