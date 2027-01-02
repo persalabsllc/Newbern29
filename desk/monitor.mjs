@@ -20,7 +20,7 @@ async function finishPost(db,id,result){
     const post=state.posts.find(x=>x.id===id);
     Object.assign(post,result);
     if(result.status!=='sent'){
-      state.pushes.push({id,title:'Check Facebook · '+post.title,body:result.note,tries:0,until:Date.now()+900000,priority:'urgent'});
+      state.pushes.push({id:'post-'+id,title:'Check Facebook · '+post.title,body:result.note,tries:0,until:Date.now()+900000,priority:'urgent'});
     }
     return state;
   },db);
@@ -76,16 +76,34 @@ export async function scan({db=store,definitions=feeds,now=Date.now(),notify=sen
   const [snap,cf]=await Promise.all([db.read('feed'),db.read('settings')]);
   const st=snap.val||{},cfg=cf.val||{};
   if(st.last&&now-st.last<38000)return {skipped:true};
-  const results=await Promise.all(definitions.filter(s=>due(s,st,now)).map(s=>collect(s,now)));
+  const scheduled=definitions.filter(s=>due(s,st,now));
+  const urgent=s=>s.id==='roads'||s.id==='nws';
+  const otherChecks=Promise.all(scheduled.filter(s=>!urgent(s)).map(s=>collect(s,now)));
+  const results=await Promise.all(scheduled.filter(urgent).map(s=>collect(s,now)));
   const {pending}=merge(st,results,now,cfg);
+  // Never hold an urgent traffic or weather delivery behind a slower local news site.
+  const expedited=(pending.length||st.pushes.length&&cfg.devices?.length)&&results.length<scheduled.length;
+  if(!expedited){
+    const rest=await otherChecks;
+    if(rest.length)merge(st,rest,now,cfg);
+    results.push(...rest);
+  }
   // Claim each scan by conditional write BEFORE dispatch. A competing worker must stop on conflict.
   for(const p of st.posts)if(p.status==='pending'&&now-p.when>120000){
     p.status='check';p.note='Interrupted. Check the Page before taking action.';
-    st.pushes.push({id:p.id,title:'Check Facebook · '+p.title,body:p.note,tries:0,until:now+900000,priority:'urgent'});
+    st.pushes.push({id:'post-'+p.id,title:'Check Facebook · '+p.title,body:p.note,tries:0,until:now+900000,priority:'urgent'});
   }
   await db.write('feed',st,snap.etag);
   const jobs=pending.map(p=>deliver(db,cfg,p,verify,send));
   if(st.pushes.length&&cfg.devices?.length)jobs.push(pushBatch(db,cfg.devices,st.pushes,notify));
   const outcomes=await Promise.allSettled(jobs);
+  if(expedited){
+    const rest=await otherChecks;
+    results.push(...rest);
+    await update('feed',v=>{
+      if(v.last===now)merge(v,rest,now,cfg);
+      return v;
+    },db);
+  }
   return {checked:results.length,failed:results.filter(x=>x.error).map(x=>x.source.id),deliveryErrors:outcomes.filter(x=>x.status==='rejected').length};
 }

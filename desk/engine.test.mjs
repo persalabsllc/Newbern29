@@ -54,3 +54,21 @@ test('concurrent scans reserve once and do not resend on ambiguous responses',as
   assert.equal(sent,1);assert.equal(db.data.feed.posts[0].status,err?'check':'sent');
  }
 });
+test('notify the editor once when a sent notice disappears twice, never claim reopening',()=>{
+ const st={};run(st,[],cfg,now-60000);run(st,[report]);
+ st.posts[0].status='sent';
+ assert.equal(run(st,[],cfg,now+60000).alerts.length,0);
+ const second=run(st,[],cfg,now+120000);
+ assert.match(second.alerts[0].body,/Verify conditions/);assert.equal(second.pending.length,0);
+ assert.equal(run(st,[],cfg,now+180000).alerts.length,0);
+});
+test('a slow noncritical source cannot block delivery',async()=>{
+ const db=dbMock();let release,notified=false,expired=false;
+ const late=new Promise(r=>release=r);const timeout=setTimeout(()=>{expired=true;release([])},1500);
+ process.env.DESK_WEBPUSH='{}';
+ try{
+   const res=await scan({db,definitions:[{...source,run:async()=>[report]},{...source,id:'other',run:()=>late}],verify:async()=>true,send:async()=>'123_987',notify:async()=>{notified=!expired;release([])}});
+   assert.equal(res.deliveryErrors,0);assert.ok(notified);assert.equal(res.checked,2);
+   assert.ok(db.data.feed.feeds.other.ok);
+ }finally{clearTimeout(timeout)}
+});

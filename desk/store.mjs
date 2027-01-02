@@ -37,10 +37,9 @@ export const store={
     const b=Buffer.from(await new Response(r.stream).arrayBuffer());
     const etag=meta.etag;
     if(!etag||!r.blob.etag||b.length!==meta.size)throw Error('Missing revision');
-    if(etag!==r.blob.etag){
+    if(etag!==r.blob.etag.replace(/^W\//,"")){
       const after=await blob.head(path(name));
       if(after.etag!==etag)throw new blob.BlobPreconditionFailedError();
-      if(name==='feed')console.info('desk revision types',etag.length,r.blob.etag.length,/^"/.test(etag),/^W/.test(r.blob.etag));
     }
     return {val:unseal(name,b),etag};
   },

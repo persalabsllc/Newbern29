@@ -24,7 +24,7 @@ export function canPost(x,now){
 }
 export function due(s,st,now){
   const f=st.feeds?.[s.id];
-  return !f||now-f.tried>=min*Math.max(1,Math.min(s.interval,f.error?5:s.interval))-8000;
+  return !f||now-f.tried>=min*Math.max(1,Math.min(s.interval,f.error?5:s.interval))-15000;
 }
 export function merge(st,results,now,cfg){
   st.feeds??={};st.items??=[];st.seen??={};st.notices??=[];st.posts??=[];st.pushes??=[];
@@ -43,6 +43,17 @@ export function merge(st,results,now,cfg){
     Object.assign(f,{ok:now,count:items.length,error:null,failures:0,upstreamAt:items.upstreamAt??null});
     if(old.failures>=3&&['roads','nws'].includes(s.id))alerts.push({id:'up-'+s.id,title:s.label+' restored',body:'Monitoring has resumed.',priority:'urgent'});
     const road=s.id==='roads';
+    if(road)for(const p of st.posts){
+      if(p.status!=='sent'||p.followed||now-p.when>day)continue;
+      const current=items.find(x=>digest('roads|'+String(x.id))===p.id);
+      if(current&&current.active&&!current.resolved){p.missing=0;continue}
+      p.missing=(p.missing||0)+1;
+      if(p.missing>=2){
+        p.followed=now;
+        p.note='No longer in the active feed. Verify conditions before updating the post.';
+        alerts.push({id:'post-'+p.id,title:'Follow up · '+p.title,body:p.note,priority:'urgent'});
+      }
+    }
     for(const x of items.slice(0,110)){
       if(!x.id||!x.title)continue;
       const id=digest(s.id+'|'+String(x.id));
@@ -82,7 +93,7 @@ export function merge(st,results,now,cfg){
   }
   for(const [id,y] of Object.entries(st.seen))if(y.last<now-7*day)delete st.seen[id];
   st.items=st.items.filter(x=>st.seen[x.id] && (!['roads','nws'].includes(x.source)||st.seen[x.id].last===st.feeds[x.source].ok&&now-st.seen[x.id].last<6*min))
-    .sort((x,y)=>Math.max(y.changed,y.at||y.found)-Math.max(x.changed,x.at||x.found)).slice(0,260);
+    .sort((x,y)=>Math.max(y.changed,y.found)-Math.max(x.changed,x.found)||Math.min(now,y.at||y.found)-Math.min(now,x.at||x.found)).slice(0,260);
   if(cfg.devices?.length)for(const a of alerts){
     if(st.pushes.length>=40&&a.priority!=="breaking")continue;
     st.pushes.push({id:a.id,title:a.title,body:a.label||a.body,priority:a.priority,tries:0,until:now+15*min});

@@ -133,7 +133,7 @@ async function refresh(){
   const next=await api('read');
   if(!loaded||next.facebook?.id!==data?.facebook?.id||next.facebook?.enabled!==data?.facebook?.enabled)$('confirm').checked=false;
   data=next;show('gate',false);show('office');
-  if(!loaded){loaded=true;go(focusId==='test'?'settings':focusId.startsWith('loss-')?'feeds':view);register()}
+  if(!loaded){loaded=true;go(focusId==='test'?'settings':focusId.startsWith('post-')?'posts':focusId.startsWith('loss-')?'feeds':view);register()}
   else render()
  }catch(e){
   if(e.locked)return;
@@ -175,7 +175,7 @@ action('pause',async()=>{await api('pause');await refresh();note('Automatic post
 action('disconnect',async()=>{if(confirm('Remove the saved Facebook Page token and stop automatic posting?')){await api('disconnect');await refresh();note('Station Page disconnected.')}});
 navigator.serviceWorker?.addEventListener('message',e=>{
  if(typeof e.data?.id!=='string')return;
- focusId=e.data.id;$('filter').value='all';$('search').value='';go(focusId==='test'?'settings':focusId.startsWith('loss-')?'feeds':'wire');refresh();window.scrollTo(0,0)
+ focusId=e.data.id;$('filter').value='all';$('search').value='';go(focusId==='test'?'settings':focusId.startsWith('post-')?'posts':focusId.startsWith('loss-')?'feeds':'wire');refresh();window.scrollTo(0,0)
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&data)refresh()});
 setInterval(()=>{if(!document.hidden&&data)refresh()},45000);
