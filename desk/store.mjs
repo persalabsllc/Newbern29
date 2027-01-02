@@ -28,7 +28,9 @@ export const store={
     if(!r) return {val:null,etag:null};
     if(!r.blob?.etag||!r.stream) throw Error('Missing revision');
     const b=Buffer.from(await new Response(r.stream).arrayBuffer());
-    return {val:unseal(name,b),etag:r.blob.etag};
+    // HTTP response ETags are quoted. The write API takes the underlying object tag.
+    const etag=r.blob.etag.replace(/^"([^"]+)"$/,'$1');
+    return {val:unseal(name,b),etag};
   },
   async write(name,val,etag){
     const r=await blob.put(path(name),seal(name,val),{access:'private',contentType:'application/octet-stream',

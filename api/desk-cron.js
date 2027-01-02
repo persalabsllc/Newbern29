@@ -12,7 +12,10 @@ export default async function handler(req,res){
     console.info('assignment scan',JSON.stringify(result));
     res.status(result.deliveryErrors?502:200).json(result);
   }catch(e){
-    console.error('Desk scan failed',e.name,e.code?.toString().slice(0,20));
+    // Only report a class and a code location. Vendor errors may include credentials.
+    const frame=String(e.stack||'').match(/(?:desk\/[a-z]+\.mjs|desk-cron\.js):[0-9]+:[0-9]+/)?.[0];
+    const reason=['ifmatch','etag','overwrite','precondition','not allowed','not authorized','invalid token','revision','authentication','unsupported','permission','not found','blob already exists'].find(t=>String(e.message).toLowerCase().includes(t))||'other';
+    console.error('Desk scan failed',e.constructor.name,reason,frame);
     res.status(503).json({error:'Scan unavailable',type:e.name});
   }
 }

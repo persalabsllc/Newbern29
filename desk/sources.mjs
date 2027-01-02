@@ -49,7 +49,7 @@ const topic=(txt,at,now,official)=>{
 }
 function make(id,label,url,interval,parse){
  return {id,label,url,interval,async run({now=Date.now(),fetcher=fetch}={}){
-   const r=await fetcher(url,{headers:{'User-Agent':'NewBern29-NewsDesk/1.0 (+https://newbern29.com; newsroom@newbern29.com)',Accept:'application/geo+json,application/json,application/rss+xml,text/html,*/*'},cache:'no-store',signal:AbortSignal.timeout(7000)})
+   const r=await fetcher(url,{headers:{'User-Agent':'NewBern29-NewsDesk/1.0 (+https://newbern29.com; newsroom@newbern29.com)',Accept:'application/geo+json,application/json,application/rss+xml,text/html,*/*'},cache:'no-store',signal:AbortSignal.timeout(id.startsWith("havelock-")?12000:7000)})
    check(r.ok,'HTTP '+r.status)
    check(Number(r.headers?.get?.('content-length')||0)<=MAX,'Feed too large')
    let body=''
@@ -242,7 +242,7 @@ function google(id,label,terms){
 export const sources=[
  make('nws','NWS · Craven warnings','https://api.weather.gov/alerts/active?zone=NCC049,NCZ193,NCZ194',1,nws),
  ...civic('craven','Craven County','https://www.cravencountync.gov'),
- ...civic('havelock','Havelock','https://www.havelocknc.us'),
+ ...civic('havelock','Havelock','https://havelocknc.us'),
  make('newbern','City of New Bern · web notices','https://www.newbernnc.gov/',5,city),
  make('riverbend','River Bend · notices','https://www.riverbendnc.org/',15,riverBend),
  make('trentwoods','Trent Woods · notices','https://www.trentwoodsnc.org/newslist.php',30,trentWoods),
