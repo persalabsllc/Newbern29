@@ -682,6 +682,7 @@ dialog .map-caption{padding:14px 20px;font-size:13px}
 .watch-layout .button{margin:5px 5px 0 0}
 
 /* Viewer submissions */
+.head .how{white-space:nowrap}
 nav#navigation .upload-link{color:#104992;gap:6px}
 .upload-link span{display:none}
 .upload-link .icon{width:18px;height:18px}
@@ -690,7 +691,7 @@ nav#navigation .upload-link{color:#104992;gap:6px}
 .send-banner h2{font:700 clamp(23px,2.2vw,36px)/1.15 var(--display);letter-spacing:-.04em}
 .send-banner p{margin-top:7px;color:#d9e9ff;font-size:15px}
 .send-banner a{flex:none}
-@media(min-width:781px) and (max-width:1330px){
+@media(min-width:781px) and (max-width:1430px){
   nav#navigation{gap:1.25vw}
   .head{gap:12px}
   .head-actions{gap:14px}

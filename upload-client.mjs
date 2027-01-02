@@ -99,6 +99,7 @@ form.onsubmit = async e=>{
   byId('transfer').hidden = false;
   byId('stop').hidden = false;
   status.textContent = 'Preparing your files…';
+  status.scrollIntoView({block:'nearest'});
   try {
     if (batch?.key!==key) batch = {...await post(payload,signal),key,next:0};
     const total = files.reduce((n,file)=>n+file.size,0);
@@ -139,6 +140,7 @@ form.onsubmit = async e=>{
       status.textContent = 'Upload canceled. Your files are still selected.';
     } else {
       error.textContent = err instanceof SubmitError ? err.message : 'We couldn’t confirm delivery. Check your connection and try again.';
+      error.scrollIntoView({block:'nearest'});
       if (batch && batch.next<files.length) batch = null;
     }
   } finally {
