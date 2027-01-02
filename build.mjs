@@ -1,5 +1,6 @@
 import {readFile,writeFile,rm,cp,copyFile,mkdir} from 'node:fs/promises';
 import {dirname} from 'node:path';
+import sharp from 'sharp';
 import {onDemand} from './on-demand.mjs';
 import {applicationHref,fileNumber,noticePage} from './fcc.mjs';
 const symbols = await readFile('symbols.svg','utf8');
@@ -10,6 +11,7 @@ const icon = key => `<svg class="icon" aria-hidden="true"><use href="#${key}"/><
 const sections = {'/':'Home','/on-demand':'On Demand','/tv-guide':'TV Guide','/weather':'Weather','/community':'Community','/about':'About 29'};
 const link = (url,label) => `<a class="text-link" href="${url}">${label}${icon(url.startsWith('/')?'arrow':'open')}</a>`;
 const vod = onDemand(icon,link);
+const shareArt = path => path.replace(/\.webp$/,'.jpg');
 const banner = (title,text) => `<div class="inner-hero"><div class="wrap"><span class="eyebrow">New Bern 29 TV</span><h1>${title}</h1><p>${text}</p></div></div>`;
 const lineup = `<div class="lineup" aria-live="polite"></div>`;
 
@@ -208,6 +210,8 @@ const pages = {
       <a class="button dark" href="/watch">${icon('tv')}How to Watch</a>
       <details><summary>Sources and imagery</summary>
         <p>City and county headlines link to the original public notices. Event listings come from Visit New Bern. The National Weather Service provides observations and forecasts. The maps use U.S. Census Bureau 2025 TIGER/Line roads, water features and places. The coverage estimate uses the station’s proposed 600-watt facility in Bridgeton. The waterfront illustration on our viewing page was generated with AI.</p>
+        <p>The $450 Tax Gap cover adapts <a href="https://commons.wikimedia.org/wiki/File:New_Bern_Municipal_Building_(City_Hall).jpg">New Bern City Hall by Tradewinds</a>. The cropped, color-graded image is available under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</p>
+        <p>Craven County Rewind uses imagery by Dominick Biocchi (FEMA), Lauren Dauphin (NASA Earth Observatory), the U.S. Forest Service and Pfc. Cory D. Polom (U.S. Marine Corps via DVIDS). The helicopter photograph shows a 2011 training exercise. Use of Department of Defense imagery does not imply endorsement.</p>
       </details>
     </section>`]
 };
@@ -222,16 +226,22 @@ function documentHTML(route,[title,description,body,art]) {
   <meta name="description" content="${description}">
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${description}">
-  ${art?`<meta property="og:image" content="https://newbern29.com${art}">
+  ${art?`<meta property="og:site_name" content="New Bern 29 TV">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://newbern29.com${shareArt(art)}">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="675">
   <meta property="og:url" content="https://newbern29.com${route}">
   <link rel="canonical" href="https://newbern29.com${route}">
-  <script type="module" src="/on-demand.js"></script>`:''}
+  <script type="module" src="/on-demand.js?v=share"></script>`:''}
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="/favicon.svg?v=gloss" type="image/svg+xml">
   <link rel="preload" href="/assets/inter-700.woff" as="font" type="font/woff" crossorigin>
   ${route === '/' ? '<link rel="preload" href="/assets/two-rivers.webp" as="image" fetchpriority="high">' : ''}
   <link rel="stylesheet" href="/style.css?v=shows">
-  ${art || route==='/'?'<link rel="stylesheet" href="/on-demand.css">':''}
+  ${art || route==='/'?`<link rel="stylesheet" href="/on-demand.css?v=share">
+  <script type="module" src="/share.js"></script>`:''}
   <script src="/main.js?v=gloss" type="module"></script>
 </head>
 <body id="top">
@@ -263,6 +273,7 @@ function documentHTML(route,[title,description,body,art]) {
     </div>
   </header>
   <main id="main">${body}</main>
+  ${art || route==='/' ? vod.shareDialog : ''}
   <footer>
     <div class="wrap">
       <a href="/"><img width="155" height="48" src="/assets/brand-light.svg?v=gloss" alt="New Bern 29 TV home"></a>
@@ -283,6 +294,10 @@ await rm('dist',{recursive:true,force:true});
 await cp('public','dist',{recursive:true});
 await copyFile('node_modules/hls.js/dist/hls.min.mjs','dist/assets/hls.min.mjs');
 await copyFile('node_modules/hls.js/LICENSE','dist/assets/hls-license.txt');
+// Social previews and downloadable covers use JPEG. Browsing still uses WebP.
+for (const art of new Set(Object.values(vod.pages).map(page=>page[3]))) {
+  await sharp('public'+art).resize(1200,675).jpeg({quality:85}).toFile('dist'+shareArt(art));
+}
 for (const [route,page] of Object.entries(pages)) {
   const file = 'dist'+(route==='/' ? '/index' : route)+'.html';
   await mkdir(dirname(file),{recursive:true});

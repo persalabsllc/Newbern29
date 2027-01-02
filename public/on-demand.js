@@ -1,7 +1,5 @@
 // A normal link still opens the Reel when JavaScript is disabled.
 const poster = document.querySelector('.play-episode');
-const share = document.querySelector('#share-episode');
-const message = document.querySelector('#share-status');
 const screen = poster.parentElement;
 
 function play() {
@@ -36,23 +34,3 @@ function handlePlayRequest() {
 }
 window.addEventListener('hashchange',handlePlayRequest);
 handlePlayRequest();
-
-share.hidden = false;
-share.addEventListener('click', async ()=>{
-  const url = new URL(share.dataset.url,location.origin).href;
-  if (navigator.share) {
-    try {
-      await navigator.share({title:poster.dataset.title+' | New Bern 29 TV',url});
-      return;
-    } catch (error) {
-      if (error.name==='AbortError') return;
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(url);
-    message.textContent = 'Link copied';
-    setTimeout(()=>{message.textContent='';},3500);
-  } catch {
-    window.prompt('Copy this episode link',url);
-  }
-});

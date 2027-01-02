@@ -90,10 +90,6 @@
 #episodes h3{font:700 clamp(24px,2vw,30px)/1.2 var(--display);letter-spacing:-.04em}
 #episodes p{color:var(--muted);margin-top:8px}
 #episodes .episode-grid{margin-top:23px}
-.vod-credits{font-size:13px;color:var(--muted);margin:32px 0 0;border-top:1px solid #d4e0ec;padding-top:12px}
-.vod-credits summary{padding:10px 0}
-.vod-credits p{max-width:90ch;margin:7px 0}
-.vod-credits a{text-decoration:underline}
 @media(hover:hover){
   .play-episode:hover img,.series-card:hover img,.episode-card:hover img{transform:scale(1.035)}
   .play-episode:hover .big-play{filter:brightness(1.12)}
@@ -162,4 +158,87 @@
 }
 @media(forced-colors:active){
   .vod-bar h1{color:CanvasText}
+}
+
+/* Each share button is separate from the link that starts playback. */
+.episodes-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.share-trigger{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#124c95;font-size:14px;font-weight:700;white-space:nowrap}
+.vod-tools .share-trigger{color:inherit}
+.episode-item{position:relative;min-width:0}
+.episode-item .share-trigger{width:44px;height:44px;border-radius:50%;color:#305884}
+.share-trigger .icon{width:19px;height:19px}
+.episode-grid .share-trigger{position:absolute;bottom:0;right:-4px}
+.episode-grid .episode-caption{padding-right:40px}
+.queue-list .episode-item{display:flex;align-items:center;min-height:16.666%}
+.queue-list .episode-item+.episode-item{border-top:1px solid #a9ceff30}
+.queue-list .compact{flex:1;min-width:0}
+.queue-list .share-trigger{flex:none;color:#a6c9f5}
+.episode-item .share-trigger:hover,.episode-item .share-trigger:focus-visible{background:#287cdf20;color:#0062c0}
+.queue-list .share-trigger:is(:hover,:focus-visible){color:white}
+#share-dialog{
+  background:#fff;color:var(--ink);width:min(468px,94vw);border:0;border-radius:16px;
+  box-shadow:0 18px 90px #00143760;overflow-y:auto;overscroll-behavior:contain
+}
+#share-dialog[open]{display:block}
+#share-dialog::backdrop{background:#000d2d9e;backdrop-filter:blur(5px)}
+.share-content{padding:14px 24px 22px}
+.share-head,.share-preview,.share-link,#share-more,#share-copy,#share-close,#instagram-help div,#instagram-help a{display:flex;align-items:center}
+.share-head{justify-content:space-between;margin-bottom:14px}
+.share-head h2{font:700 24px/1.2 var(--display);color:var(--navy);letter-spacing:-.04em;display:flex;align-items:center;gap:10px}
+.share-head h2:before{content:"";width:5px;height:22px;transform:skew(-12deg);background:var(--polish)}
+#share-close{width:44px;height:44px;justify-content:center;border-radius:50%;margin-right:-10px}
+#share-close:hover{background:#edf3fc}
+.share-preview{gap:14px}
+.share-preview img{width:30%;height:auto;aspect-ratio:16/9;border-radius:6px;background:#0b2342}
+.share-preview small{display:block;letter-spacing:.07em;color:#15549f;text-transform:uppercase;font-size:10.5px;line-height:1.35;font-weight:700;margin-bottom:4px}
+.share-preview strong{display:block;font:700 17px/1.18 var(--display);letter-spacing:-.03em}
+.share-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:22px -6px}
+.share-options>*{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--navy);border-radius:8px}
+.share-options span{display:grid;place-items:center;border-radius:50%;width:48px;height:48px;color:white;background:#0866ff;transition:transform .15s}
+.share-options .icon{width:25px;height:25px}
+#share-facebook span{background:white;color:#0866ff}
+#share-facebook .icon{width:100%;height:100%}
+#share-instagram span{background:radial-gradient(circle at 25% 95%,#ffbc40,#f02a54 43%,#bd14a1 68%,#5852d5)}
+#share-sms span{background:linear-gradient(165deg,#4bdd70,#049343)}
+#share-sms .icon{width:28px;height:28px}
+#share-email span{background:var(--night)}
+.share-options>*:hover span{transform:translateY(-2px)}
+.share-link{padding:4px;border-radius:9px;gap:4px;background:#f1f5fb;border:1px solid #cdd9e7}
+#share-url{height:42px;min-width:0;flex:1;margin:0;border:0;padding:0 8px;background:transparent;color:#3c526e;text-overflow:ellipsis;font-size:16px;user-select:all}
+#share-copy{justify-content:center;min-height:44px;gap:7px;padding:0 13px;border-radius:6px;background:#104898;color:white;font-size:14px;font-weight:700;white-space:nowrap}
+#share-copy:hover{background:#082d6c}
+#share-status:not(:empty){margin-top:10px;text-align:center;color:#07594a;font-size:14px;font-weight:700}
+#instagram-help{margin-top:12px;padding:14px 16px 6px;border-radius:9px;background:#f1f5fb;font-size:14px;color:#293f61}
+#instagram-help div{gap:4px 18px;flex-wrap:wrap;justify-content:space-between}
+#instagram-help a,#share-more{min-height:44px;justify-content:center;gap:6px;font-weight:700;color:#0a4697}
+#instagram-help .icon{width:15px}
+#share-more{width:100%;font-size:14px;margin:10px 0 -8px}
+@media(max-width:880px){
+  .queue-list .episode-item{display:block;flex:0 0 clamp(192px,36vw,265px);scroll-snap-align:start}
+  .queue-list .episode-item+.episode-item{border:0}
+  .queue-list .share-trigger{position:absolute;top:0;right:0;color:white;background:radial-gradient(circle,#031536dc 49%,transparent 52%)}
+  .queue-list .share-trigger .icon{width:16px}
+  .queue-list .compact{scroll-snap-align:none}
+}
+@media(max-width:650px){
+  .episode-grid .episode-item{display:flex;align-items:center}
+  .episode-grid .episode-card{flex:1;min-width:0;grid-template-columns:41% minmax(0,1fr);gap:12px}
+  .episode-grid .episode-caption{padding:0;overflow-wrap:anywhere}
+  .episode-grid .share-trigger{position:static;flex:none;margin-right:-6px}
+  .episodes-head h3{min-width:0}
+  .episodes-head .share-trigger{font-size:13px}
+}
+@media(max-width:520px){
+  #share-dialog{max-width:100vw;width:100%;margin:auto 0 0;border-radius:20px 20px 0 0}
+  .share-content{padding:12px 20px calc(22px + env(safe-area-inset-bottom))}
+  .share-options>*{font-size:12px}
+  .share-preview strong{font-size:16px}
+}
+@media(max-width:355px){
+  .share-content{padding-inline:14px}
+  .share-options>*{font-size:11px}
+  #instagram-help{padding-inline:9px;font-size:13px}
+  #instagram-help div{gap:6px}
+  .episode-grid .episode-card{gap:9px}
+  .episode-grid .episode-caption strong{font-size:15px}
 }

@@ -10,5 +10,8 @@
   },
   "dependencies": {
     "hls.js": "1.7.5"
+  },
+  "devDependencies": {
+    "sharp": "0.35.6"
   }
 }

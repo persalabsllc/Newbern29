@@ -32,17 +32,25 @@ export function onDemand(icon, link) {
   const catalog = JSON.parse(readFileSync('episodes.json','utf8'));
   validateCatalog(catalog);
   const {shows,episodes,featured} = catalog;
+  const primary = episodes.find(e=>e.id===featured);
   const series = e => shows.find(s=>s.id===e.show);
   const thumb = (item,priority=false) => `<img src="${cover(item)}" alt="" width="1280" height="720" ${priority?'fetchpriority="high"':'loading="lazy"'}>`;
   const runtime = e => `<span class="runtime">${e.runtime}</span>`;
-  const card = (e,compact=false) => `<a class="episode-card${compact?' compact':''}" href="${episodePath(e)}#watch-video">
+  const shareButton = (item, label='') => {
+    const path = item.show ? episodePath(item) : item.id ? showPath(item.id) : '/on-demand';
+    return `<button type="button" class="share-trigger" hidden aria-haspopup="dialog"
+      aria-label="Share ${text(item.title)}" data-url="${path}" data-title="${text(item.title)}"
+      data-series="${item.show ? text(series(item).title) : 'New Bern 29 TV'}" data-cover="${cover(item.id ? item : primary)}">
+      ${icon('share')}${label}</button>`;
+  };
+  const card = (e,compact=false) => `<div class="episode-item"><a class="episode-card${compact?' compact':''}" href="${episodePath(e)}#watch-video">
     <span class="still">${thumb(e)}<span class="card-play">${icon('play')}</span>${runtime(e)}</span>
     <span class="episode-caption">
       <small>${text(series(e).title)}</small>
       <strong>${text(e.title)}</strong>
       <span>${number(e)}</span>
     </span>
-  </a>`;
+  </a>${shareButton(e)}</div>`;
   const grid = items => `<div class="episode-grid">${items.map(e=>card(e)).join('')}</div>`;
   const front = `<section class="front-shows" aria-labelledby="front-shows-heading"><div class="wrap section">
     <div class="title-row"><h2 id="front-shows-heading">On Demand</h2>${link('/on-demand','All episodes')}</div>
@@ -64,8 +72,7 @@ export function onDemand(icon, link) {
         <p class="vod-synopsis">${text(e.description)}</p>
         <div class="vod-tools">
           <a href="${facebook(e)}" target="_blank" rel="noopener noreferrer">${icon('facebook')}Watch on Facebook${icon('open')}</a>
-          <button type="button" id="share-episode" hidden data-url="${episodePath(e)}">${icon('share')}Share</button>
-          <span role="status" id="share-status"></span>
+          ${shareButton(e,'Share')}
         </div>
       </div>
     </article>`;
@@ -88,16 +95,13 @@ export function onDemand(icon, link) {
         }).join('')}
       </div>
       <section id="episodes" aria-labelledby="episode-heading">
-        <h3 id="episode-heading">${active?text(active.title):'All episodes'}</h3>
+        <div class="episodes-head">
+          <h3 id="episode-heading">${active?text(active.title):'All episodes'}</h3>
+          ${shareButton(active || {title:'On Demand'},active?'Share show':'Share')}
+        </div>
         ${active?`<p>${text(active.description)}</p>`:''}
         ${grid(matching)}
       </section>
-      <details class="vod-credits">
-        <summary>Cover art and photo credits</summary>
-        <p>New Bern 29 TV created the show artwork. The Great Fire of 1922, Before Florence and Three Seconds on Road 144 use AI reenactments. Craven County Rewind uses waterfront footage by Dominick Biocchi, FEMA. Hurricane Florence uses imagery by Lauren Dauphin, NASA Earth Observatory. The Day It Rained Ash uses a U.S. Forest Service image.</p>
-        <p>One Shoe in the Croatan shows a 2011 training exercise photographed by Pfc. Cory D. Polom, U.S. Marine Corps, via DVIDS. Use of Department of Defense imagery does not imply endorsement.</p>
-        <p>The $450 Tax Gap uses <a href="https://commons.wikimedia.org/wiki/File:New_Bern_Municipal_Building_(City_Hall).jpg">New Bern City Hall by Tradewinds</a>, cropped and color graded. The adapted image is available under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</p>
-      </details>
     </section>`;
   }
 
@@ -120,7 +124,35 @@ export function onDemand(icon, link) {
     </section>`+gallery(active);
   }
 
-  const primary = episodes.find(e=>e.id===featured);
+  const shareDialog = `<dialog id="share-dialog" aria-labelledby="share-heading" aria-describedby="share-title">
+    <div class="share-content">
+      <div class="share-head">
+        <h2 id="share-heading">Share</h2>
+        <button type="button" id="share-close" aria-label="Close share menu" autofocus>${icon('exit')}</button>
+      </div>
+      <div class="share-preview">
+        <img id="share-art" width="112" height="63" alt="">
+        <div><small id="share-series"></small><strong id="share-title"></strong></div>
+      </div>
+      <div class="share-options">
+        <a id="share-facebook" target="_blank" rel="noopener noreferrer"><span>${icon('facebook')}</span>Facebook</a>
+        <button type="button" id="share-instagram" aria-controls="instagram-help" aria-expanded="false"><span>${icon('instagram')}</span>Instagram</button>
+        <a id="share-sms"><span>${icon('message')}</span>Text</a>
+        <a id="share-email"><span>${icon('envelope')}</span>Email</a>
+      </div>
+      <div class="share-link">
+        <input type="text" id="share-url" aria-label="Share link" readonly>
+        <button type="button" id="share-copy">${icon('copy-link')}Copy link</button>
+      </div>
+      <p id="share-status" role="status"></p>
+      <div id="instagram-help" hidden>
+        <p>Paste the link into a message or add it to your Story with a link sticker.</p>
+        <div><a href="https://www.instagram.com/direct/inbox/" target="_blank" rel="noopener noreferrer">Open Instagram ${icon('open')}</a>
+        <a id="share-download" download>Save cover ${icon('download-art')}</a></div>
+      </div>
+      <button type="button" id="share-more" hidden>${icon('share')}More sharing options</button>
+    </div>
+  </dialog>`;
   const pages = {
     '/on-demand':['On Demand','Watch New Bern 29 TV originals, local documentaries and short videos from Craven County.',page(primary),cover(primary)]
   };
@@ -131,5 +163,5 @@ export function onDemand(icon, link) {
   for (const e of episodes) {
     pages[episodePath(e)] = [text(e.title)+' | '+text(series(e).title),text(e.description),page(e,series(e)),cover(e)];
   }
-  return {pages,front};
+  return {pages,front,shareDialog};
 }
